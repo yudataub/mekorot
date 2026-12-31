@@ -91,6 +91,7 @@ body.locked header,body.locked aside,body.locked main{display:none}
 #mfBody .q1 p{margin:.2em 0;line-height:1.6}
 #mfBody .q1 small{color:var(--soft)}
 .xr{color:inherit;text-decoration:underline dotted 1.5px;text-decoration-color:var(--accent);text-underline-offset:.22em}.xr:hover{color:var(--accent)}
+#fw{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}#fw[hidden]{display:none}#fw .bx{width:min(1200px,96vw);height:94vh;height:94dvh;background:var(--paper);color:var(--ink);border:1px solid var(--accent);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 50px rgba(0,0,0,.45)}#fw .tp{display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}#fw .tp b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fw .tp a{color:var(--accent);font-size:14px;white-space:nowrap}#fw .tp button{white-space:nowrap}#fw .fr{flex:1;min-height:0}#fw iframe{width:100%;height:100%;border:0;background:#fff}
 #xt{position:fixed;z-index:60;width:max-content;max-width:min(520px,calc(100vw - 16px));max-height:min(420px,56vh);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--accent);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:10px 14px;line-height:1.6}
 #xt p{margin:.35em 0}#xt p.on{border-right:3px solid var(--accent);padding-right:8px}#xt>a{color:var(--accent);font-size:14px}@media print{#xt{display:none}.xr{text-decoration:none}}
 #mfBody .sm1,.c .sm1,#xt .sm1{background:#fff7dc;color:#3a2f10;border-right:4px solid #d9a520;border-radius:6px;padding:6px 10px;margin:6px 0;line-height:1.6}
@@ -509,14 +510,57 @@ async function book(){
   };
 
   // ----- הבלון: עומדים על מראה מקום בטקסט, או על קישור לספר בחלונית, ורואים את לשון המקור
+  // מראי מקומות בתוך הקטעים שבחלונית (tzitut_js.py): מזהים כאן בדפדפן, והבלון עובד עליהם כמו בטקסט הספר
+  let NJ = null;
+  const VAL = {א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10, כ: 20, ך: 20, ל: 30, מ: 40, ם: 40, נ: 50, ן: 50, ס: 60, ע: 70, פ: 80, ף: 80, צ: 90, ץ: 90, ק: 100, ר: 200, ש: 300, ת: 400};
+  const heb = (w, pre) => { w = w || ''; let x = w.replace(/[^א-ת0-9]/g, ''); if (/^\d+$/.test(x)) return +x; if (pre && x.length > 1 && pre.includes(x[0]) && /["״'׳’]/.test(w)) x = x.slice(1); let v = 0, last = 1e4; if (x === 'טו' || x === 'טז') return x === 'טו' ? 15 : 16; for (const c of x) { const n = VAL[c]; if (n > last && c !== 'ת') return 0; v += n; last = n; } return v; };
+  const nrm = t => t.replace(/[\u0591-\u05BD\u05BF-\u05C7״"׳'`’]/g, '').replace(/[ךםןףץ]/g, c => ({ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ'}[c])).replace(/[^א-ת0-9]+/g, ' ').trim();
+  function cites(t){      // -> [[התחלה, סוף, ספר, קטע, פסקה]]
+    const out = [], par = i => { const h = t.slice(Math.max(0, i - 60), i); return h.lastIndexOf('(') > h.lastIndexOf(')') || h.lastIndexOf('[') > h.lastIndexOf(']'); };
+    for (const m of t.matchAll(NJ.R)) {
+      const n = nrm(m[2]), K = NJ.nm[n]; if (!K) continue; if (/^[א-ת]["״]$/.test(m[4])) continue; const s = m.index + m[1].length, mid = m[3], pw = nrm(t.slice(Math.max(0, m.index - 26), m.index)).split(' ').slice(-2).join(' '); let e = m.index + m[0].length, hit = null;
+      if (/ירוש|ירו$|תוספת|הלכות|הל$|רמבמ|טור$|שבע$|פרשת$|רבה$/.test(pw)) continue;
+      if (K[0] === 't') { const B = NJ.tb['t' + K[1]], a = heb(m[4], 'פ'), b = heb(m[7], ''); if (/^(שמ|מל|דהי) /.test(n) && !/["״'׳’]/.test(m[2])) continue; if (B && a && b && B[1][a]) hit = [B[0], B[1][a][b - 1]]; }
+      else { const prk = /פרק|פ['׳"״]/.test(mid) || /^פ['׳"״]/.test(m[4]) && !(K[1] && (m[5] || /^[אב]['׳]?$/.test(m[7] || ''))), msh = /משנה$|משניות$|מתניתינ$|(^| )מ$/.test(pw), S = NJ.tb['s' + K[1]], M = NJ.tb['m' + K[2]]; if (/[.;]/.test(mid) && !par(m.index) && !prk && !/דף/.test(mid)) continue;
+        if (K[1] && !prk && !msh) { const a = heb(m[4], ''), z = m[5] || ''; let d = /ע/.test(z) || /\//.test(z) ? (/א\s*$/.test(z) ? 'א' : 'ב') : z.includes('.') ? 'א' : z.includes(':') ? 'ב' : ''; if (!d) { const x = (m[7] || '').replace(/[^א-ת]/g, ''); d = {א: 'א', ב: 'ב', עא: 'א', עב: 'ב'}[x] || ''; if (!d) e = m.index + m[0].length - (m[6] || '').length - (m[7] || '').length; }
+          if (!d && !/דף/.test(mid) && !/["״'׳’]/.test(m[4]) && !par(m.index)) continue; if (S && a && S[1][a + '.' + (d || 'א')]) hit = [S[0], S[1][a + '.' + (d || 'א')][0]]; }
+        else { const a = heb(m[4], 'פ'), b = heb(m[7], 'מה'); if (M && a && b && M[1][a]) hit = [M[0], M[1][a][b - 1]]; } }
+      if (hit && hit[1]) out.push([s, e, hit[0], ...hit[1]]);
+    }
+    return out;
+  }
+  async function linkIn(box){
+    NJ = NJ || fetch('n.json').then(r => r.json()).then(d => { d.R = new RegExp(d.rx, 'g'); return d; }).catch(() => ({R: null})); const N = await NJ; NJ = N; if (!N.R) return;
+    for (const p of box.querySelectorAll('p:not([data-z]), .sm1:not([data-z])')) { p.dataset.z = 1; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (!w.currentNode.parentElement.closest('a')) L.push(w.currentNode);
+      for (const x of L) { const t = x.data, C = cites(t); if (!C.length) continue; const f = document.createDocumentFragment(); let at = 0;
+        for (const [a, b, ref, c, q] of C) { if (a < at) continue; const k = document.createElement('a'); k.className = 'xr'; k.target = '_blank'; k.rel = 'noopener'; k.href = '?b=' + ref + '&p=' + c; k.dataset.q = q; k.textContent = t.slice(a, b); f.append(t.slice(at, a), k); at = b; }
+        f.append(t.slice(at)); x.replaceWith(f); } }
+  }
+  if ($('mfBody')) { let q = 0; new MutationObserver(() => { clearTimeout(q); q = setTimeout(() => linkIn($('mfBody')), 120); }).observe($('mfBody'), {childList: true, subtree: true}); }
+  // בלון בעמוד מלא: "למקור המלא", "לקריאה בספר" וכו' נפתחים מעל הדף (Ctrl או לחצן אמצעי – לשונית חדשה כרגיל)
+  { document.body.insertAdjacentHTML('beforeend', '<div id="fw" hidden><div class="bx" role="dialog" aria-modal="true" aria-label="המקור המלא"><div class="tp"><b></b><a target="_blank" rel="noopener">פתיחה בלשונית חדשה ↗</a><button aria-label="סגירה">✕ סגירה</button></div><div class="fr"></div></div></div>');
+    const W = $('fw'), shut = () => { W.hidden = true; W.querySelector('.fr').innerHTML = ''; document.documentElement.style.overflow = ''; };
+    const can = u => u.origin === location.origin || /(^|\.)kol-toda\.co\.il$|^yudataub\.github\.io$|^(www\.)?kedushastzion\.org$/.test(u.hostname);
+    document.addEventListener('click', e => { if (e.target === W || e.target.closest('#fw button')) { shut(); return; }
+      const a = e.target.closest('#mf a[target="_blank"], #xt a[target="_blank"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented || a.matches('.xr') && matchMedia('(hover: none)').matches) return; let u; try { u = new URL(a.href); } catch (x) { return; }
+      if (!can(u) || u.protocol !== 'https:' && u.origin !== location.origin || /\.(docx?|pptx?|xlsx?|zip)$/i.test(u.pathname)) return; e.preventDefault(); $('xt').hidden = true;
+      const q = a.closest('.q1, details'), t = q && !a.matches('.xr') && q.querySelector('b, summary'); W.querySelector('.tp b').textContent = t ? t.textContent : a.matches('.xr') ? a.textContent : ''; W.querySelector('.tp a').href = a.href;
+      const f = document.createElement('iframe'); f.title = 'המקור המלא'; f.src = a.href; W.querySelector('.fr').append(f); W.hidden = false; document.documentElement.style.overflow = 'hidden'; W.querySelector('button').focus(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !W.hidden) { shut(); e.stopImmediatePropagation(); } }, true); }
   { document.body.insertAdjacentHTML('beforeend', '<div id="xt" hidden></div>'); const T = $('xt'); let cur = null, h = 0, w = 0;
     const NM = {}; let BL = null; const nameOf = async r => { BL = BL || fetch('books.json').then(x => x.json()); return ((await BL).find(b => b[0] === r) || [])[1] || ''; };
-    const show = async a => { cur = a; let ref, pos, par = -1; if (a.dataset.t) [ref, pos, par] = XR.t[a.dataset.t]; else { const u = new URL(a.href).searchParams; ref = u.get('b'); pos = +(u.get('p') || 0); }
+    const put = a => { T.hidden = false; const r = a.getClientRects()[0] || a.getBoundingClientRect(), H = T.offsetHeight, W = T.offsetWidth; T.style.top = (r.bottom + H + 8 < innerHeight ? r.bottom + 6 : r.top - H - 6 > 6 ? r.top - H - 6 : Math.max(6, innerHeight - H - 6)) + 'px'; T.style.left = Math.min(innerWidth - W - 8, Math.max(8, r.right - W)) + 'px'; };
+    const show = async a => { cur = a; let ref, pos, par = -1;
+      if (a.dataset.at) {      // קדושת ציון, הרב רימון: הקטע המלא (otzar_balon.py); בלחיצה נפתח העמוד עצמו
+        let v = 2166136261; const hr = a.getAttribute('href'); for (const c of hr) v = Math.imul(v ^ c.charCodeAt(0), 16777619); v = (v >>> 0).toString(16).padStart(8, '0');
+        try { const d = await (NM[v] = NM[v] || gz('o/' + a.dataset.o + '/t/' + v + '.json.gz').catch(x => { delete NM[v]; throw x; })); if (cur !== a) return; const t = d[a.dataset.at], q = a.closest('.q1'), sn = q.querySelector(':scope > p').textContent.replace(/…/g, '').slice(20, 60); if (!t) return;
+          T.innerHTML = '<b>' + esc(q.querySelector('b').textContent) + '</b>' + t.split('\n').map(x => '<p' + (sn && x.includes(sn) ? ' class="on"' : '') + '>' + esc(x) + '</p>').join('') + '<a target="_blank" rel="noopener" href="' + esc(hr) + '">לעמוד המלא ↗</a>'; put(a); const on = T.querySelector('.on'); T.scrollTop = on ? Math.max(0, on.offsetTop - 60) : 0; } catch (e) { console.warn(e); } return; }
+      if (a.dataset.t) [ref, pos, par] = XR.t[a.dataset.t]; else { const u = new URL(a.href).searchParams; ref = u.get('b'); pos = +(u.get('p') || 0); if (a.dataset.q) par = +a.dataset.q; }
       try { const [rows, nm] = await Promise.all([bpart(ref, Math.floor(pos / 150)), nameOf(ref)]); if (cur !== a) return; const row = rows[pos % 150], ps = par < 0 ? row[2].slice(0, 6) : row[2].slice(Math.max(0, par - 1), par + 3);
         T.innerHTML = '<b>' + esc(nm) + '</b>' + (row[0] ? ' · <small>' + esc(row[1] || row[0]) + '</small>' : '') + (row[3] ? '<div class="sm1"><b>סיכום:</b> ' + esc(row[3]) + '</div>' : '') + ps.map((x, i) => '<p' + (par >= 0 && row[2][par] === x ? ' class="on"' : '') + '>' + (x[1] ? '<b>' + esc(x[1]) + '</b> ' : '') + esc(x[0].length > 900 ? x[0].slice(0, 900) + '…' : x[0]) + '</p>').join('') + '<a target="_blank" rel="noopener" href="' + esc(a.getAttribute('href')) + '">לפתיחה בספר ↗</a>';
-        T.hidden = false; const r = a.getClientRects()[0] || a.getBoundingClientRect(), H = T.offsetHeight, W = T.offsetWidth; T.style.top = (r.bottom + H + 8 < innerHeight ? r.bottom + 6 : r.top - H - 6 > 6 ? r.top - H - 6 : Math.max(6, innerHeight - H - 6)) + 'px'; T.style.left = Math.min(innerWidth - W - 8, Math.max(8, r.right - W)) + 'px';
+        put(a);
         const on = T.querySelector('.on'); T.scrollTop = on ? Math.max(0, on.offsetTop - 60) : 0; } catch (e) { console.warn(e); } };
-    const hide = () => { clearTimeout(w); clearTimeout(h); h = setTimeout(() => { T.hidden = true; cur = null; }, 260); }, SEL = 'a.xr, #mf a[href^="?b="]', touch = matchMedia('(hover: none)').matches;
+    const hide = () => { clearTimeout(w); clearTimeout(h); h = setTimeout(() => { T.hidden = true; cur = null; }, 260); }, SEL = 'a.xr, #mf a[href^="?b="], #mfO a[data-at]', touch = matchMedia('(hover: none)').matches;
     document.addEventListener('mouseover', e => { if (touch) return; if (e.target.closest('#xt')) { clearTimeout(h); return; } const a = e.target.closest(SEL); if (!a) return; clearTimeout(h); if (a === cur) return; clearTimeout(w); w = setTimeout(() => show(a), 180); });
     document.addEventListener('mouseout', e => { if (!touch && e.target.closest(SEL + ', #xt')) hide(); });
     document.addEventListener('click', e => { const a = e.target.closest('a.xr'); if (touch && a) { e.preventDefault(); show(a); } else if (touch && !e.target.closest('#xt')) { T.hidden = true; cur = null; } });
@@ -558,7 +602,7 @@ async function book(){
       F.forEach((Y, i) => { if (!Y) return; const l = [...(Y.e[u] || []).map(x => [x, 0]), ...(Y.g[Y.p[u - 1]] || []).map(x => [x, 1])]; if (!l.length) return;
         const d = document.createElement('details'); d.className = 'sec'; d.innerHTML = '<summary>' + OTZ[bots[i]] + ' (' + l.length + ')</summary><div class="its"></div>'; box.append(d); let at = 0;
         const next = () => { const part = l.slice(at, at + 8); at += part.length; const old = d.querySelector('.mo'); if (old) old.remove();
-          d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w]) => { const [t, url] = Y.d[x[0]]; return '<div class="q1"><b>' + esc(t) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + (w ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + (x[3] ? '<div class="sm1"><b>סיכום:</b> ' + esc(x[3]) + '</div>' : '') + '<p>' + esc(x[2]) + '</p>' + (url ? '<a target="_blank" rel="noopener" href="' + esc(url + (url[0] === '?' ? '&p=' + x[4] : '')) + '">' + (url[0] === '?' ? 'לקריאה בספר ↗' : 'למקור המלא ↗') + '</a>' : '') + '</div>'; }).join(''));
+          d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w]) => { const [t, url] = Y.d[x[0]]; return '<div class="q1"><b>' + esc(t) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + (w ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + (x[3] ? '<div class="sm1"><b>סיכום:</b> ' + esc(x[3]) + '</div>' : '') + '<p>' + esc(x[2]) + '</p>' + (url ? '<a target="_blank" rel="noopener"' + (url[0] !== '?' && x[4] != null ? ' data-o="' + bots[i] + '" data-at="' + x[4] + '"' : '') + ' href="' + esc(url + (url[0] === '?' ? '&p=' + x[4] : '')) + '">' + (url[0] === '?' ? 'לקריאה בספר ↗' : 'למקור המלא ↗') + '</a>' : '') + '</div>'; }).join(''));
           if (at < l.length) { d.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; } };
         d.ontoggle = () => { if (d.open && !at) next(); }; });
       for (const x of OZ) { await ozh(u, box, x); if (mfOn !== u) return; }
