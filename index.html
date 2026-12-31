@@ -218,6 +218,7 @@ async function home(){
   if (rav) { const n = Q.get('rav') + '.'; if (!OZR) list = list.filter(b => b[0].startsWith(n)); document.title = rav[1] + ' – כל הספרים וחיפוש'; $('title').textContent = rav[1]; $('home').querySelector('h1').textContent = rav[1]; ravBox(rav, BOT); }
   else if (!CFG.lock) $('bf').insertAdjacentHTML('beforebegin', '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">' + Object.entries(RAV).map(([n, x]) => '<a class="btn" style="text-decoration:none" href="?rav=' + n + '">📚 ' + x[1] + '</a>').join('') + '</div>');
   $('where').textContent = list.length.toLocaleString() + (OZR ? ' שיעורים' : ' ספרים'); if (OZR) $('bf').placeholder = 'חיפוש לפי שם השיעור, המסכת או הרב';
+  const IX = new Map(list.map((b, i) => [b, i]));
   function draw(){
     const f = $('bf').value.trim(), cats = new Map();
     for (const b of list) if (!f || b[1].includes(f) || OZR && f.split(/\s+/).every(w => (b[1] + ' ' + b[4]).includes(w))) { if (!cats.has(b[2])) cats.set(b[2], []); cats.get(b[2]).push(b); }
@@ -235,6 +236,7 @@ async function home(){
       for (const [k, v] of t.kids) {
         if (v.n === 1) { let o = v; while (!o.books.length) o = [...o.kids.values()][0]; books.push(o.books[0]); continue; }   // תיקייה עם ספר אחד: הספר עצמו, בלי עוד לחיצה
         reg.push(v); h += '<details class="sub" data-i="' + (reg.length - 1) + '" style="margin-inline-start:18px"><summary>' + esc(k) + ' <span>(' + v.n.toLocaleString() + ')</span></summary></details>'; }
+      if (books.length > t.books.length) books.sort((x, y) => IX.get(x) - IX.get(y));      // ספר מתיקייה של ספר אחד: במקום שלו לפי סדר הרשימה
       if (books.length) { reg.push({books}); h += '<ul data-i="' + (reg.length - 1) + '"></ul>'; } return h; };
     const wire = (d, t) => { d.ontoggle = () => { if (!d.open || d.dataset.full) return; d.dataset.full = 1;
       d.insertAdjacentHTML('beforeend', inner(t));
