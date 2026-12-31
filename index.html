@@ -204,7 +204,7 @@ async function home(){
       + '<span style="color:var(--soft)">דרוש Windows 10 ומעלה. כל מאגר מותקן בנפרד, והמקום בדיסק לפי מה שבוחרים.</span></div>'); }
   for (const id of ['bToc', 'bGo', 'bCite', 'bHome']) $(id).style.display = 'none';
   let list = CFG.books.endsWith('.gz') ? await gz(CFG.books) : await (await fetch(CFG.books)).json();      // [מזהה, שם, תחום, קטעים]
-  const RAV = {11: ['schwartz', 'הרב יואל שוורץ זצ״ל', 'ספריו: חינוך והשקפה, תולדות גדולי ישראל, הלכה למעשה, מועדים ומידות'], 12: ['steinhoiz', 'הרב דוד שטיינהויז', 'ספרים, דרשות ושיעורים: אהבת ה׳, ביטחון, הודיה ומועדים'], 13: ['diskin', 'הרב אליהו דיסקין', 'נחל אליהו: שיעורים, גליונות וחידושים על הפרשה והמועדים'], 14: ['miller', 'הרב אביגדור מילר זצ״ל', 'תורת אביגדור: עלונים על הפרשה והמועדים, בעברית ובאנגלית, למבוגרים ולילדים']};
+  const RAV = {11: ['schwartz', 'הרב יואל שוורץ זצ״ל', 'ספריו: חינוך והשקפה, תולדות גדולי ישראל, הלכה למעשה, מועדים ומידות'], 12: ['steinhoiz', 'הרב דוד שטיינהויז', 'ספרים, דרשות ושיעורים: אהבת ה׳, ביטחון, הודיה ומועדים'], 13: ['diskin', 'הרב אליהו דיסקין', 'נחל אליהו: שיעורים, גליונות וחידושים על הפרשה והמועדים'], 14: ['miller', 'הרב אביגדור מילר זצ״ל', 'תורת אביגדור: עלונים על הפרשה והמועדים, בעברית ובאנגלית, למבוגרים ולילדים'], 16: ['', 'ספרי רבנים ומחברים נוספים', 'ספרים, קונטרסים וגליונות של מחברים שונים: מועדים, ארץ ישראל, אמונה והלכה']};
   const rav = CFG.lock ? null : RAV[Q.get('rav')], BOT = 'https://kvatzim.kvatzim.workers.dev/v/';
   if (rav) { const n = Q.get('rav') + '.'; list = list.filter(b => b[0].startsWith(n)); document.title = rav[1] + ' – כל הספרים וחיפוש'; $('title').textContent = rav[1]; $('home').querySelector('h1').textContent = rav[1]; ravBox(rav, BOT); }
   else if (!CFG.lock) $('bf').insertAdjacentHTML('beforebegin', '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">' + Object.entries(RAV).map(([n, x]) => '<a class="btn" style="text-decoration:none" href="?rav=' + n + '">📚 ' + x[1] + '</a>').join('') + '</div>');
@@ -242,6 +242,7 @@ async function home(){
 function ravBox(rav, BOT){
   const L = $('home').querySelector('.lead'); L.innerHTML = esc(rav[2]) + '. כל ספר נפתח לקריאה מלאה, ובראש כל קטע סיכום קצר. <a href="./">לכל הספרים באתר</a>';
   L.insertAdjacentHTML('afterend', '<form id="rf" style="margin:16px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><input id="rq" placeholder="חיפוש בספרי ' + esc(rav[1]) + ': שאלה, נושא או ציטוט" style="flex:1;min-width:200px;font:17px \'Segoe UI\',Arial,sans-serif;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)"><button class="btn" style="font-size:16px">🔎 חיפוש</button><button class="btn" type="button" id="ra" style="font-size:16px">🤖 תשובה מהבוט</button></form><div id="rr"></div>');
+  if (!rav[0]) { $('rf').remove(); $('rr').remove(); return; }                 // בלי בוט: רק רשימת הספרים
   $('ra').onclick = () => { const q = $('rq').value.trim(); open(BOT + rav[0] + '/' + (q ? '?q=' + encodeURIComponent(q) : ''), '_blank', 'noopener'); };
   $('rf').onsubmit = async e => { e.preventDefault(); const q = $('rq').value.trim(), o = $('rr'); if (q.length < 2) return; o.innerHTML = '<div class="edge">מחפש…</div>';
     let r; try { r = await (await fetch(BOT + rav[0] + '/search', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: q.slice(0, 300), k: 12, long: 1})})).json(); } catch (_) { r = {error: 1}; }
@@ -542,7 +543,7 @@ async function book(){
     const cutAt = (t, at) => { let a = Math.max(0, at - 150), z = Math.min(t.length, at + 350); if (a) a = t.indexOf(' ', a) + 1; if (z < t.length) z = t.lastIndexOf(' ', z); return (a ? '…' : '') + esc(t.slice(a, z)) + (z < t.length ? '…' : ''); };
     const CAT = ['תנך', 'משנה', 'תוספתא', 'תלמוד', 'מדרש', 'הלכה', 'שאלות ותשובות', 'מוסר', 'מחשבת ישראל', 'חסידות', 'קבלה', 'סידור ותפילה'];
     // מאגרי הרבנים והקבצים (otzarot.py): קודם הסיכום, אחריו הקטע
-    const OTZ = {myfiles: '📁 בקבצים של הרב יהודה טאוב', miller: '📘 הרב אביגדור מילר', schwartz: '📗 הרב יואל שוורץ', steinhoiz: '📙 הרב דוד שטיינהויז', diskin: '📕 הרב אליהו דיסקין', kedushas: '🏔 קדושת ציון', rimon: '📒 הרב יוסף צבי רימון'};
+    const OTZ = {myfiles: '📁 בקבצים של הרב יהודה טאוב', miller: '📘 הרב אביגדור מילר', schwartz: '📗 הרב יואל שוורץ', steinhoiz: '📙 הרב דוד שטיינהויז', diskin: '📕 הרב אליהו דיסקין', kedushas: '🏔 קדושת ציון', rabanim: '📚 ספרי רבנים ומחברים נוספים', rimon: '📒 הרב יוסף צבי רימון'};
     let OL; const OF = {};
     async function otz(u){
       OL = OL || fetch('o/list.json').then(r => r.json()).catch(() => ({}));
@@ -555,19 +556,19 @@ async function book(){
           d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w]) => { const [t, url] = Y.d[x[0]]; return '<div class="q1"><b>' + esc(t) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + (w ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + (x[3] ? '<div class="sm1"><b>סיכום:</b> ' + esc(x[3]) + '</div>' : '') + '<p>' + esc(x[2]) + '</p>' + (url ? '<a target="_blank" rel="noopener" href="' + esc(url + (url[0] === '?' ? '&p=' + x[4] : '')) + '">' + (url[0] === '?' ? 'לקריאה בספר ↗' : 'למקור המלא ↗') + '</a>' : '') + '</div>'; }).join(''));
           if (at < l.length) { d.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; } };
         d.ontoggle = () => { if (d.open && !at) next(); }; });
-      await ozh(u, box);
+      for (const x of OZ) { await ozh(u, box, x); if (mfOn !== u) return; }
     }
     // אוצר התורה (otzar_hatorah.py): קובץ קטן לכל 50 מקומות
-    let ZL; const ZF = {};
-    async function ozh(u, box){
-      ZL = ZL || fetch('z.json').then(r => r.json()).catch(() => ({})); const m = Math.floor(u / 50); if (!((await ZL)[BK[2]] || []).includes(m)) return;
-      const Y = await (ZF[m] = ZF[m] || gz('../' + CFG.data + '15/z/' + BK[2] + '/' + m + '.json.gz').catch(() => { delete ZF[m]; return null; })); if (mfOn !== u || !Y) return;
+    const OZ = [{d: 'z', r: '15', t: '🎓 אוצר התורה – שיעורי ישיבות וכוללים', e: 'מוצגים הראשונים. לחיפוש בכל המאגר: <a target="_blank" rel="noopener" href="https://kvatzim.kvatzim.workers.dev/o/">בוט אוצר התורה ↗</a>'}, {d: 'h', r: '17', t: '📜 היברובוקס – ספרי אחרונים, מוסר ושו״ת', e: 'מוצגים הראשונים. מכל ספר מוצג קטע קצר סביב המקום.'}];
+    async function ozh(u, box, S){
+      const ZF = S.f = S.f || {}; S.l = S.l || fetch(S.d + '.json').then(r => r.json()).catch(() => ({})); const m = Math.floor(u / 50); if (!((await S.l)[BK[2]] || []).includes(m)) return;
+      const Y = await (ZF[m] = ZF[m] || gz('../' + CFG.data + S.r + '/' + S.d + '/' + BK[2] + '/' + m + '.json.gz').catch(() => { delete ZF[m]; return null; })); if (mfOn !== u || !Y) return;
       const g = Y.p[u], l = [...(Y.e[u] || []).map(x => [x, 0]), ...(Y.g[g] || []).map(x => [x, 1])], tot = (Y.c['e' + u] || 0) + (Y.c['g' + g] || 0); if (!l.length) return;
-      const d = document.createElement('details'); d.className = 'sec'; d.innerHTML = '<summary>🎓 אוצר התורה – שיעורי ישיבות וכוללים (' + tot + ')</summary><div class="its"></div>'; box.append(d); let at = 0;
+      const d = document.createElement('details'); d.className = 'sec'; d.innerHTML = '<summary>' + S.t + ' (' + tot + ')</summary><div class="its"></div>'; box.append(d); let at = 0;
       const next = () => { const part = l.slice(at, at + 8), old = d.querySelector('.mo'); at += part.length; if (old) old.remove();
         d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w]) => '<div class="q1"><b>' + esc(Y.d[x[0]]) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + (w ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + '<p>' + esc(x[2]) + '</p></div>').join(''));
         if (at < l.length) { d.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; }
-        else if (tot > l.length) d.insertAdjacentHTML('beforeend', '<p><small>מוצגים הראשונים. לחיפוש בכל המאגר: <a target="_blank" rel="noopener" href="https://kvatzim.kvatzim.workers.dev/o/">בוט אוצר התורה ↗</a></small></p>'); };
+        else if (tot > l.length) d.insertAdjacentHTML('beforeend', '<p><small>' + S.e + '</small></p>'); };
       d.ontoggle = () => { if (d.open && !at) next(); };
     }
     // חומרים מאתר הקול החמישי (baatar.py): על המקום עצמו, על הפרשה, ועל כל הפרק / העמוד
