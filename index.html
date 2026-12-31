@@ -66,6 +66,29 @@ body.locked header,body.locked aside,body.locked main{display:none}
 #gate button{margin-top:14px;width:100%;padding:12px;font-size:17px;font-weight:700;border:0;border-radius:10px;background:var(--accent);color:#fff}
 #gErr{color:#dc2626;min-height:24px;margin-top:10px;font-size:15px}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:14px "Segoe UI",Arial,sans-serif;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none}
+/* כל המפרשים על פסוק / משנה / קטע (mefarshim.py, 31.12.2026) */
+.c p.mf{cursor:pointer;border-radius:6px;transition:background .15s}
+.c p.mf:hover{background:var(--box)}
+.c p.mf.on{background:var(--mark);box-shadow:0 0 0 2px var(--accent)}
+#mfHint{max-width:780px;margin:0 auto 14px;background:var(--box);border:1px solid var(--line);border-right:4px solid var(--accent);border-radius:10px;padding:9px 14px;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+#mf{position:fixed;top:58px;bottom:0;left:0;width:min(460px,38vw);background:var(--paper);border-right:1px solid var(--line);box-shadow:4px 0 18px rgba(0,0,0,.12);z-index:6;display:flex;flex-direction:column}
+#mf[hidden]{display:none}
+#mfTop{padding:10px 14px;border-bottom:1px solid var(--line);background:var(--side)}
+#mfTop .r{display:flex;align-items:center;gap:6px}
+#mfTop b{flex:1;font-size:19px;line-height:1.3}
+#mfTop small{display:block;color:var(--soft);font:14px/1.5 "Segoe UI",Arial,sans-serif;margin-top:3px}
+#mfTop button{min-width:38px;min-height:36px}
+#mfBody{flex:1;overflow:auto;padding:4px 14px 40px;font-size:.9em;overscroll-behavior:contain}
+#mfBody h4{margin:16px 0 4px;color:var(--soft);font:700 15px "Segoe UI",Arial,sans-serif;border-bottom:2px solid var(--line);padding-bottom:3px}
+#mfBody details{border-bottom:1px solid var(--line)}
+#mfBody summary{cursor:pointer;font-weight:900;color:var(--accent);padding:8px 0}
+#mfBody .tx p{margin:.3em 0;text-align:justify;line-height:1.65}
+#mfBody .tx.cut{max-height:15em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
+#mfBody .ln{display:flex;gap:8px;margin:4px 0 12px}
+#mfBody .ln a{color:var(--accent);font:14px "Segoe UI",Arial,sans-serif;border:1px solid var(--line);border-radius:8px;padding:6px 10px;text-decoration:none}
+body.mfopen main{margin-left:min(460px,38vw)}
+@media (max-width:900px){#mf{top:auto;height:62vh;width:100%;border-right:0;border-top:3px solid var(--accent);box-shadow:0 -4px 18px rgba(0,0,0,.2)}body.mfopen main{margin-left:0;padding-bottom:64vh}#mfHint{margin:12px 10px}}
+@media print{#mf,#mfHint{display:none}body.mfopen main{margin-left:0}}
 @media (max-width:900px){aside{width:82%}main{margin-right:0;padding:0 0 60px}#book,#home{padding:20px 18px 30px}header .hide{display:none}#cover .n{font-size:1.5em}.sig{margin:22px 10px 0}}
 @media print{header,aside,#src,.edge,.sig{display:none}main{margin:0;padding:0}#book{border:0;box-shadow:none}}
 </style>
@@ -85,9 +108,10 @@ body.locked header,body.locked aside,body.locked main{display:none}
 <main>
   <div id="src"></div>
   <div id="book" hidden><div id="cover"><div class="k" id="cKind"></div><div class="n" id="cName"></div><div class="s" id="cSub"></div><div class="o"></div></div><div class="edge" id="top"></div><div id="list"></div><div class="edge" id="bottom"></div></div>
-  <div id="home" hidden><h1>מאגר ספרי הקודש – המקורות</h1><div class="lead">הטקסט המלא של הספרים שבחיפוש. לשאלות במקורות: <a href="https://kvatzim.kvatzim.workers.dev/s/">חיפוש במאגר ספרי הקודש</a></div><input id="bf" placeholder="חיפוש ספר לפי שם"><div id="cats"><div class="edge">טוען את רשימת הספרים…</div></div></div>
+  <div id="home" hidden><h1>מאגר ספרי הקודש – המקורות</h1><div class="lead">הטקסט המלא של הספרים שבחיפוש. לשאלות במקורות: <a href="https://kvatzim.kvatzim.workers.dev/s/">חיפוש במאגר ספרי הקודש</a></div><div class="lead" id="mfHome">👆 בתנ״ך, במשנה, בגמרא, ברמב״ם, בטור ובשולחן ערוך: פותחים ספר, <b>לוחצים על פסוק, משנה, הלכה או סעיף</b>, ומקבלים את כל המפרשים.</div><input id="bf" placeholder="חיפוש ספר לפי שם"><div id="cats"><div class="edge">טוען את רשימת הספרים…</div></div></div>
   <div class="sig">📚 עוד חומרי לימוד תורניים – חינם, במאגר הקול החמישי: <a href="https://www.kol-toda.co.il/search/">https://www.kol-toda.co.il/search/</a><br>המאגר המלא: <a href="https://www.kol-toda.co.il/">https://www.kol-toda.co.il/</a></div>
 </main>
+<section id="mf" hidden aria-label="המפרשים"><div id="mfTop"><div class="r"><b id="mfT"></b><button id="mfP" title="הקודם" aria-label="הקודם">▲</button><button id="mfN" title="הבא" aria-label="הבא">▼</button><button id="mfL" title="העתקת קישור לכאן" aria-label="העתקת קישור">🔗</button><button id="mfX" title="סגירה" aria-label="סגירה">✕</button></div><small id="mfS"></small></div><div id="mfBody"></div></section>
 <form id="gate" autocomplete="off" hidden><h1>🔒 דף מוגן</h1><p>הכניסו את קוד הגישה</p><input id="gKey" type="password" aria-label="קוד גישה"><button>כניסה</button><div id="gErr"></div></form>
 <div id="toast"></div>
 <script>
@@ -159,7 +183,7 @@ async function gate(){
 // ----- דף הבית: רשימת הספרים לפי תחום
 async function home(){
   document.body.classList.add('home'); $('home').hidden = false;
-  if (CFG.lock) searchBox();
+  if (CFG.lock) { searchBox(); $('mfHome').remove(); }
   if (CFG.lock) { document.title = CFG.name; $('title').textContent = CFG.name; $('home').querySelector('h1').textContent = CFG.name; $('home').querySelector('.lead').textContent = 'הטקסט המלא של הספרים שבמאגרים. לשימוש אישי בלבד.';
     $('bf').insertAdjacentHTML('beforebegin', '<div class="sig" style="margin:14px 0 6px">💻 <b>התקנה במחשב</b>: חיפוש לפי משמעות בכל המאגרים, דף מקורות, ושאלות ל-Claude שלך.<br>'
       + '1. מורידים את <a href="sifriya-install.cmd" download>קובץ ההתקנה</a> ומפעילים אותו בלחיצה כפולה (אם Windows מזהיר: "מידע נוסף" ← "הפעל בכל זאת").<br>'
@@ -202,27 +226,83 @@ async function home(){
 // ----- חיפוש בתוך כל המאגרים (רק בספרייה הנעולה): השאלה עוברת ל-Worker ומשם למחשב שבו הספרייה (mekorot\lsearch.py)
 const API = 'https://kvatzim.kvatzim.workers.dev/l/';
 const LCATS = [['', 'כל המאגרים'], ['ספריא', 'ספרי הקודש (ספריא)'], ['אוצריא', 'אוצריא'], ['הספריה_התורנית', 'הספריה התורנית'], ['היברובוקס', 'היברובוקס'],
-  ['אסיף', 'אסיף'], ['אוצר_התורה', 'אוצר התורה'], ['שיעורי_הרב', 'שיעורי הרב'], ['הרב_רימון', 'ספרי הרב רימון']];
+  ['אסיף', 'אסיף'], ['אוצר_התורה', 'אוצר התורה'], ['שיעורי_הרב', 'שיעורי הרב'], ['הרב_רימון', 'ספרי הרב רימון'], ['יתד_נאמן', 'יתד נאמן (מאמרים)']];
 function searchBox(){
   $('home').querySelector('.lead').insertAdjacentHTML('afterend', '<form id="sf" style="margin:16px 0 6px;display:flex;gap:8px;flex-wrap:wrap">'
     + '<input id="sq" placeholder="חיפוש בתוך הספרים: שאלה, נושא או ציטוט" style="flex:1;min-width:220px;font:17px \'Segoe UI\',Arial,sans-serif;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)">'
     + '<select id="sc" style="font:15px \'Segoe UI\',Arial,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)">'
-    + LCATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select><button class="btn" style="font-size:16px">חיפוש</button></form>'
-    + '<div id="sr" style="font:15.5px/1.65 \'Segoe UI\',Arial,sans-serif"></div>');
+    + LCATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select>'
+    + '<select id="sm" title="תשובה מנוסחת מתוך הקטעים" style="font:15px \'Segoe UI\',Arial,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)">'
+    + '<option value="deep">תשובה מעמיקה</option><option value="fast">תשובה מהירה</option><option value="off">רק קטעים</option></select>'
+    + '<button class="btn" style="font-size:16px">חיפוש</button></form>'
+    + '<div id="sa" style="font:16px/1.75 \'Segoe UI\',Arial,sans-serif"></div><div id="sr" style="font:15.5px/1.65 \'Segoe UI\',Arial,sans-serif"></div>');
+  $('sm').value = store.get('amode', 'deep'); $('sm').onchange = () => store.set('amode', $('sm').value);
   $('sf').onsubmit = async e => {
     e.preventDefault();
     const q = $('sq').value.trim(), out = $('sr');
     if (q.length < 2) return;
+    $('sa').innerHTML = '';
     out.innerHTML = '<div class="edge">מחפש לפי משמעות ולפי מילים…</div>';
     let r;
     try { r = await xsearch(q, $('sc').value); } catch (err) { console.error(err); r = {error: 'failed'}; }
-    if (r.error) { out.innerHTML = '<div class="edge">' + ({offline: 'החיפוש לא זמין כרגע. אפשר עדיין לחפש ספר לפי שם, למטה.', busy: 'יותר מדי חיפושים בדקה האחרונה. נסו שוב בעוד רגע.', forbidden: 'אין הרשאה לחיפוש. רעננו את הדף והקישו שוב את הקוד.'}[r.error] || 'החיפוש נכשל. נסו שוב.') + '</div>'; return; }
+    if (r.error) { out.innerHTML = '<div class="edge">' + ({offline: 'החיפוש לא זמין כרגע. אפשר עדיין לחפש ספר לפי שם, למטה.', busy: 'יותר מדי חיפושים בדקה האחרונה. נסו שוב בעוד רגע.', forbidden: 'אין הרשאה לחיפוש. רעננו את הדף והקישו שוב את הקוד.', daily_limit: 'הגענו למכסת החיפושים היומית. נסו שוב מחר.'}[r.error] || 'החיפוש נכשל. נסו שוב.') + '</div>'; return; }
     if (!r.results.length) { out.innerHTML = '<div class="edge">לא נמצא דבר. נסו ניסוח אחר.</div>'; return; }
-    out.innerHTML = r.results.map(x => '<div style="border-top:1px solid var(--line);padding:10px 0">'
+    const mode = $('sm').value;
+    if (mode !== 'off') answer(q, r.results, mode).catch(err => { console.error(err); $('sa').innerHTML = '<div class="edge">התשובה המנוסחת נכשלה. הקטעים שנמצאו – למטה.</div>'; });
+    out.innerHTML = (mode !== 'off' ? '<h3 style="margin:18px 0 4px">הקטעים שנמצאו</h3>' : '') + r.results.slice(0, 12).map((x, i) => '<div id="sr' + i + ' style="border-top:1px solid var(--line);padding:10px 0">'
       + (x.url ? '<a style="font-weight:700;color:var(--accent)" href="' + esc(x.url) + '"' + (x.url.includes('/mekorot/') ? ' target="_blank" rel="noopener"' : '') + '>' + esc(x.source) + '</a>' : '<b>' + esc(x.source) + '</b>')
       + '<div style="color:var(--soft);font-size:13.5px">' + esc(x.cat) + (x.head ? ' · ' + esc(x.head) : '') + ' · ' + esc(x.by) + '</div>'
       + '<div>' + esc(x.excerpt) + '</div></div>').join('');
   };
+}
+
+// ----- התשובה המנוסחת (Worker /l/answer, 28.11.2026): הקטעים נשלחים כ-search_result, Claude עונה רק מתוכם עם ציטוטים מובנים,
+// וכל ציטוט נהפך כאן למספר עם קישור לקטע. מעמיק = Sonnet (ברירת המחדל), מהיר = Haiku.
+function md(t){             // markdown קטן: כותרות, הדגשה, רשימות, פסקאות. הקלט כבר מוגן (esc)
+  return t.split(/\n{2,}/).map(b => {
+    const lines = b.split('\n');
+    if (lines.every(l => /^\s*[-*] /.test(l))) return '<ul>' + lines.map(l => '<li>' + l.replace(/^\s*[-*] /, '') + '</li>').join('') + '</ul>';
+    return lines.map(l => /^#{1,4} /.test(l) ? '<h3 style="margin:14px 0 4px;color:var(--accent)">' + l.replace(/^#+ /, '') + '</h3>'
+      : /^\s*[-*] /.test(l) ? '<div style="margin-inline-start:14px">• ' + l.replace(/^\s*[-*] /, '') + '</div>' : /^---+$/.test(l) ? '<hr>' : l + '<br>').join('');
+  }).join('<p style="margin:6px 0"></p>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+}
+async function answer(q, res, mode){
+  const box = $('sa');
+  box.innerHTML = '<div class="edge">' + (mode === 'fast' ? 'כותב תשובה מהירה…' : 'כותב תשובה מעמיקה מתוך הקטעים…') + '</div>';
+  const passages = res.map(x => ({title: x.source + (x.head ? ' · ' + x.head : '') + ' (' + x.cat + ')', text: x.text}));
+  const r = await fetch(API + 'answer', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Tok': TOK}, body: JSON.stringify({q, mode, passages})});
+  if (!r.ok) { const e = await r.json().catch(() => ({}));
+    box.innerHTML = '<div class="edge">' + ({daily_limit: 'הגענו למכסת התשובות היומית. הקטעים שנמצאו – למטה.', busy: 'יותר מדי שאלות בדקה האחרונה. נסו שוב בעוד רגע.', forbidden: 'אין הרשאה. רעננו את הדף והקישו שוב את הקוד.'}[e.error] || 'התשובה המנוסחת לא זמינה כרגע. הקטעים – למטה.') + '</div>'; return; }
+  const segs = [], num = new Map(); let cur = null, pend = false, err = '';
+  const draw = () => { pend = false;
+    let t = '';
+    for (const g of segs) { t += esc(g.t); if (g.c.size) t += [...g.c].map(i => '\u0001' + i + '\u0002').join(''); }
+    t = md(t).replace(/\u0001(\d+)\u0002/g, (_, i) => { const x = res[+i]; if (!num.has(+i)) num.set(+i, num.size + 1);
+      return '<sup><a href="' + esc(x.url) + '" title="' + esc(x.source) + '" style="text-decoration:none"' + (x.url.includes('/mekorot/') ? ' target="_blank" rel="noopener"' : '') + '>[' + num.get(+i) + ']</a></sup>'; });
+    const src = [...num].sort((a, b) => a[1] - b[1]).map(([i, n]) => { const x = res[i];
+      return '<div>[' + n + '] <a href="' + esc(x.url) + '"' + (x.url.includes('/mekorot/') ? ' target="_blank" rel="noopener"' : '') + '>' + esc(x.source) + '</a>' + (x.head ? ' · ' + esc(x.head) : '') + ' <span style="color:var(--soft)">(' + esc(x.cat) + ')</span></div>'; }).join('');
+    box.innerHTML = '<div style="border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;background:var(--paper)">' + (t || '<div class="edge">חושב…</div>')
+      + (src ? '<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:14px"><b>מקורות</b>' + src + '</div>' : '')
+      + (err ? '<div class="edge">' + err + '</div>' : '')
+      + '<div style="color:var(--soft);font-size:12.5px;margin-top:8px">התשובה נכתבה בידי בינה מלאכותית מתוך הקטעים שנמצאו; כדאי לעיין במקורות עצמם.</div></div>'; };
+  const kick = () => { if (!pend) { pend = true; requestAnimationFrame(draw); } };
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+  for (;;) {
+    const {done, value} = await rd.read(); if (done) break;
+    buf += dec.decode(value, {stream: true});
+    let k; while ((k = buf.indexOf('\n\n')) >= 0) {
+      const line = buf.slice(0, k); buf = buf.slice(k + 2);
+      if (!line.startsWith('data: ')) continue;
+      const ev = JSON.parse(line.slice(6));
+      if (ev.type === 'content_block_start' && ev.content_block.type === 'text') { cur = {t: ev.content_block.text || '', c: new Set()}; segs.push(cur); }
+      else if (ev.type === 'content_block_delta' && cur && ev.delta.type === 'text_delta') cur.t += ev.delta.text;
+      else if (ev.type === 'content_block_delta' && cur && ev.delta.type === 'citations_delta') { const i = +String(ev.delta.citation.source || '').slice(1); if (res[i]) cur.c.add(i); }
+      else if (ev.type === 'content_block_stop') cur = null;
+      else if (ev.type === 'kt_error') err = ev.error === 'busy' ? 'השירות עמוס כרגע. נסו שוב בעוד רגע.' : 'הכתיבה נקטעה.';
+      kick();
+    }
+  }
+  draw();
 }
 
 // ----- החיפוש עצמו, בדפדפן (mekorot\sindex.py): IVF-PQ על אינדקס מוצפן שיושב ב-GitHub. רק השאלה עוברת ל-Worker, כדי להפוך לווקטור
@@ -263,8 +343,8 @@ function snippet(text, words){
   const s = Math.max(0, at - 140); return (s ? '…' : '') + text.slice(s, s + 420) + (s + 420 < text.length ? '…' : '');
 }
 async function xsearch(q, cat){
-  const [m, ev] = await Promise.all([xmeta(), fetch(API + 'embed', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({q})}).then(r => r.json())]);
-  if (!ev.v) return {error: 'offline'};
+  const [m, ev] = await Promise.all([xmeta(), fetch(API + 'embed', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Tok': TOK}, body: JSON.stringify({q})}).then(r => r.json())]);
+  if (!ev.v) return {error: ['forbidden', 'busy', 'daily_limit'].includes(ev.error) ? ev.error : 'offline'};
   const D = m.d, Mq = m.m, KS = m.ks, v = ev.v, qp = new Float32Array(D);
   for (let i = 0; i < 1024; i++) { const vi = v[i]; if (!vi) continue; for (let j = 0; j < D; j++) qp[j] += vi * m.P[i * D + j]; }
   const cs = new Float32Array(m.nlist);
@@ -292,13 +372,13 @@ async function xsearch(q, cat){
     const top = [...ps.keys()].sort((a, b) => ps[b] - ps[a]).slice(0, 40);
     for (const i of top) { const b = p.book(i); per[b] = (per[b] || 0) + 1; if (per[b] > 2) continue; pick.push([ps[i], b, p.pos(i)]); seen.add(b + ':' + p.pos(i)); if (pick.length >= 4) break; }
   }
-  for (const h of best) { if (seen.has(h[1] + ':' + h[2])) continue; per[h[1]] = (per[h[1]] || 0) + 1; if (per[h[1]] > 2) continue; pick.push(h); if (pick.length >= 10) break; }
+  for (const h of best) { if (seen.has(h[1] + ':' + h[2])) continue; per[h[1]] = (per[h[1]] || 0) + 1; if (per[h[1]] > 2) continue; pick.push(h); if (pick.length >= 24) break; }
   const qs = encodeURIComponent(words.join(' '));
   const results = await Promise.all(pick.map(async ([s, b, pos]) => {
     const [ref, title, c] = m.books[b], rows = await part(ref, Math.floor(pos / 150)).catch(() => null), row = rows && rows[pos % 150];
     const text = row ? row[2].map(p => p[0]).join(' ') : '';
     const url = ref[0] === 'm' ? 'https://yudataub.github.io/mekorot/?b=' + ref.slice(1) + '&p=' + pos + '&q=' + qs : '?b=' + ref.slice(1) + '&p=' + pos + '&q=' + qs;
-    return {source: title, head: row ? row[0] : '', cat: c, by: 'משמעות', excerpt: snippet(text, words), url};
+    return {source: title, head: row ? row[0] : '', cat: c, by: 'משמעות', excerpt: snippet(text, words), url, text: text.slice(0, 3000)};
   }));
   return {query: q, results};
 }
@@ -320,6 +400,8 @@ async function book(){
     return out;
   }
   const link = p => '?b=' + BK[0] + '&p=' + p;
+  let MF = null, mfOn = 0;                 // מפתח המפרשים של הספר (r/<ספר>.json.gz), אם יש
+  if (!CFG.lock) try { if ((await (await fetch('r/list.json')).json()).includes(BK[2])) MF = await gz('r/' + BK[2] + '.json.gz'); } catch (e) { console.warn('מפתח המפרשים לא נטען', e); }
   let first = I.target, last = I.target - 1, busy = false, lastHead = null, firstHead = null;
 
   $('book').hidden = false;
@@ -344,7 +426,8 @@ async function book(){
     const lead = p => { const m = (p[3] || [])[0]; if (!m || m[0] !== 0 || m[2] !== 'b' || m[1] >= p[0].length) return '';
       const t = p[0].slice(0, m[1]), rest = p[0].slice(m[1]), cut = m[1] + rest.length - rest.trimStart().length; p[0] = p[0].slice(cut);
       p[3] = p[3].slice(1).map(x => [Math.max(0, x[0] - cut), Math.max(0, x[1] - cut), x[2]]); return '<div class="st">' + hl(t) + '</div>'; };
-    const body = c.pars.map(q => { const p = [q[0], q[1], q[2], q[3] ? q[3].map(x => x.slice()) : []]; return (p[2] ? '<h3>' + esc(p[2]) + '</h3>' : '') + lead(p) + '<p>' + (p[1] ? '<b class="sn">' + esc(p[1]) + '</b> ' : '') + rich(p) + '</p>'; }).join('');
+    const mfu = (MF && MF.u[c.id]) || [], mfa = i => { const u = mfu[i]; return u && (MF.e[u] || MF.p[u - 1]) ? ' class="mf' + (u === mfOn ? ' on' : '') + '" data-u="' + u + '"' : ''; };
+    const body = c.pars.map((q, qi) => { const p = [q[0], q[1], q[2], q[3] ? q[3].map(x => x.slice()) : []]; return (p[2] ? '<h3>' + esc(p[2]) + '</h3>' : '') + lead(p) + '<p' + mfa(qi) + '>' + (p[1] ? '<b class="sn">' + esc(p[1]) + '</b> ' : '') + rich(p) + '</p>'; }).join('');
     return '<div class="c' + (hasTarget && c.id === I.target ? ' target' : '') + '" id="c' + c.id + '" data-head="' + esc(c.head) + '">' + body + '</div>';
   }
   function block(rows, start){ let h = '', prev = start; for (const c of rows) { if (c.head !== prev) { if (c.head) h += '<h3>' + esc(c.head) + '</h3>'; } h += html(c); prev = c.end || c.head; } return [h, prev]; }
@@ -383,6 +466,62 @@ async function book(){
     navigator.clipboard.writeText(t + '\n' + u).then(() => toast('הועתק: ' + t), () => toast(t));
   };
 
+  // ----- כל המפרשים על היחידה שנלחצה (mefarshim.py): הטקסט נקרא מקובצי הספרים עצמם
+  if (MF) {
+    const kind = /^דף/.test((TOC0()[1] || '')) ? ['קטע בגמרא', 'העמוד'] : M.c === 'תנך' ? ['פסוק', 'הפרק'] : M.c === 'משנה' ? ['משנה', 'הפרק'] : /סימן/.test(TOC0()[1] || '') ? ['סעיף', 'הסימן'] : /הלכות/.test(M.t) ? ['הלכה', 'הפרק'] : /הלכה/.test(TOC0()[1] || '') ? ['קטע', 'ההלכה'] : ['קטע', 'הפרק'];
+    function TOC0(){ return (M.toc || []).find(x => x[1]) || []; }
+    $('src').insertAdjacentHTML('afterend', '<div id="mfHint">👆 <b>לחצו על ' + kind[0] + '</b> ותקבלו את כל המפרשים עליו.</div>');
+    const MAIN = ['רש"י', 'רשב"ם', 'תוספות', 'תרגום אונקלוס', 'רמב"ן', 'אבן עזרא', 'ספורנו', 'אור החיים', 'כלי יקר', 'רד"ק', 'מצודת דוד', 'מצודת ציון', 'מלבי"ם', 'ברטנורא', 'רמב"ם', 'תוספות יום טוב', 'כסף משנה', 'מגיד משנה', 'השגות הראב"ד',
+      'משנה ברורה', 'ביאור הלכה', 'מגן אברהם', 'טורי זהב', 'שפתי כהן', 'מאירת עיניים', 'בית שמואל', 'חלקת מחוקק', 'בית יוסף', 'ב"ח', 'קרבן העדה', 'פני משה'];
+    const nq = t => t.replace(/[״“”]/g, '"'), main = c => { const i = MAIN.indexOf(nq(MF.c[c][1])); return i < 0 ? 99 : i; };
+    const PX = new Map();
+    const bpart = (ref, n) => { const [rn, k] = ref.split('.'), u = '../' + CFG.data + rn + '/b/' + k + '/' + n + '.json.gz'; if (!PX.has(u)) { const q = gz(u); q.catch(() => PX.delete(u)); PX.set(u, q); } return PX.get(u); };
+    async function text(e){                // [מפרש, קטע, פסקה, כמה] -> הפסקאות
+      const ref = MF.c[e[0]][0], out = []; let pos = e[1], par = e[2], left = e[3];
+      while (left > 0) { const rows = await bpart(ref, Math.floor(pos / 150)), row = rows[pos % 150]; if (!row) break;
+        const t = row[2].slice(par, par + left); out.push(...t); left -= t.length; pos++; par = 0; if (!t.length && pos > e[1] + 40) break; }
+      return out;
+    }
+    const fmt = p => { let o = '', at = 0; for (const [a, b, k] of (p[3] || [])) { o += esc(p[0].slice(at, a)) + (k === 'b' ? '<b class="hd">' : '<span class="sm">') + esc(p[0].slice(a, b)) + (k === 'b' ? '</b>' : '</span>'); at = b; } return '<p>' + o + esc(p[0].slice(at)) + '</p>'; };
+    async function fill(d){
+      if (d.dataset.full) return; d.dataset.full = 1; const tx = d.querySelector('.tx'), es = JSON.parse(d.dataset.e);
+      try { const t = (await Promise.all(es.map(text))).flat(); tx.innerHTML = t.map(fmt).join('');
+        if (tx.scrollHeight > tx.clientHeight + 20 || t.reduce((s, p) => s + p[0].length, 0) > 900) { tx.classList.add('cut'); tx.insertAdjacentHTML('afterend', '<button class="mo">הצגת הכול ▾</button>'); d.querySelector('.mo').onclick = ev => { tx.classList.remove('cut'); ev.target.remove(); }; } }
+      catch (e) { delete d.dataset.full; tx.innerHTML = '<p>הטקסט לא נטען. סגרו ופתחו שוב.</p>'; }
+    }
+    const by = a => { const m = new Map(); for (let i = 0; i < (a || []).length; i += 4) { if (!m.has(a[i])) m.set(a[i], []); m.get(a[i]).push(a.slice(i, i + 4)); } return m; };
+    const item = ([c, es], open) => '<details data-e="' + esc(JSON.stringify(es)) + '"' + (open ? ' open' : '') + '><summary>' + esc(MF.c[c][1]) + '</summary><div class="tx"><p>טוען…</p></div><div class="ln"><a target="_blank" rel="noopener" href="?b=' + MF.c[c][0] + '&p=' + es[0][1] + '">פתיחה בספר ↗</a></div></details>';
+    function show(u, scroll){
+      mfOn = u; const own = by(MF.e[u]), gr = MF.p[u - 1] ? MF.g[MF.p[u - 1] - 1] : null, all = by(gr && gr[1]);
+      document.querySelectorAll('p.mf.on').forEach(x => x.classList.remove('on')); const ps = document.querySelectorAll('p.mf[data-u="' + u + '"]'); ps.forEach(x => x.classList.add('on'));
+      $('mfT').textContent = M.t + ' ' + MF.n[u - 1];
+      $('mfS').textContent = (own.size ? own.size === 1 ? 'מפרש אחד' : own.size + ' מפרשים' : 'אין מפרש שמסומן בדיוק כאן') + (all.size ? ' · ועוד ' + all.size + ' על כל ' + kind[1] : '');
+      const L = [...own], first = L.filter(x => main(x[0]) < 99).sort((a, b) => main(a[0]) - main(b[0])), G = new Map();
+      for (const x of L) if (main(x[0]) === 99) { const g = MF.c[x[0]][2]; if (!G.has(g)) G.set(g, []); G.get(g).push(x); }
+      const ord = ['תרגומים', 'ראשונים', 'נושאי כלים', 'אחרונים', 'מפרשים', 'פירושים מאוחרים'];
+      let h = first.length ? '<h4>המפרשים העיקריים</h4>' + first.map((x, i) => item(x, i < 3)).join('') : '';
+      [...G].sort((a, b) => ord.indexOf(a[0]) - ord.indexOf(b[0])).forEach(([g, xs], j) => { h += '<h4>' + esc(first.length && g === 'מפרשים' ? 'עוד מפרשים' : g) + ' (' + xs.length + ')</h4>' + xs.map((x, i) => item(x, !first.length && !j && i < 3)).join(''); });
+      if (all.size) h += '<h4>כתבו על כל ' + kind[1] + ' (' + all.size + ')</h4>' + [...all].map(x => item(x, false)).join('');
+      $('mfBody').innerHTML = h; $('mfBody').scrollTop = 0;
+      $('mfBody').querySelectorAll('details').forEach(d => { d.ontoggle = () => { if (d.open) fill(d); }; if (d.open) fill(d); });
+      $('mf').hidden = false; document.body.classList.add('mfopen'); const hint = $('mfHint'); if (hint) hint.remove();
+      if (ps[0] && (scroll || innerWidth <= 900)) { const y = ps[0].getBoundingClientRect().top; scrollTo({top: scrollY + y - 80, behavior: 'smooth'}); }
+      try { history.replaceState(null, '', link(+(ps[0] ? ps[0].closest('.c').id.slice(1) : I.target)) + '&u=' + u); } catch (_) {}
+    }
+    const close = () => { $('mf').hidden = true; document.body.classList.remove('mfopen'); document.querySelectorAll('p.mf.on').forEach(x => x.classList.remove('on')); mfOn = 0; try { history.replaceState(null, '', location.href.replace(/&u=\d+/, '')); } catch (_) {} };
+    async function step(d){
+      let u = mfOn + d; while (u > 0 && u <= MF.n.length && !MF.e[u] && !MF.p[u - 1]) u += d;
+      if (u < 1 || u > MF.n.length) return;
+      if (!document.querySelector('p.mf[data-u="' + u + '"]')) await more(d);
+      if (document.querySelector('p.mf[data-u="' + u + '"]')) show(u, true);
+    }
+    $('list').addEventListener('click', e => { const p = e.target.closest('p.mf'); if (!p || e.target.closest('a') || String(getSelection()).trim()) return; const u = +p.dataset.u; if (u === mfOn) close(); else show(u); });
+    $('mfX').onclick = close; $('mfN').onclick = () => step(1); $('mfP').onclick = () => step(-1);
+    $('mfL').onclick = () => { const u = location.href; navigator.clipboard.writeText($('mfT').textContent + ' – המפרשים\n' + u).then(() => toast('הקישור הועתק'), () => toast(u)); };
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mf').hidden) close(); });
+    MF.show = show;
+  }
+
   // ----- תוכן העניינים
   const TOC = M.toc || [];
   function drawToc(){
@@ -400,6 +539,7 @@ async function book(){
   await more(1);
   if (first > I.lo) { busy = true; const rows = await get(Math.max(I.lo, first - 6), first - 1); busy = false; prepend(rows); }
   edges(); goTarget(false);
+  if (MF && +Q.get('u') > 0 && +Q.get('u') <= MF.n.length) MF.show(+Q.get('u'), true);
   setTimeout(() => {
     const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) more(e.target.id === 'top' ? -1 : 1); }, {rootMargin: '600px'});
     io.observe($('top')); io.observe($('bottom'));
