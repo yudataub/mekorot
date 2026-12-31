@@ -84,6 +84,14 @@ body.locked header,body.locked aside,body.locked main{display:none}
 #mfBody summary{cursor:pointer;font-weight:900;color:var(--accent);padding:8px 0}
 #mfBody .tx p{margin:.3em 0;text-align:justify;line-height:1.65}
 #mfBody .tx.cut{max-height:15em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
+#mfBody .sec{border:2px solid var(--line);border-radius:10px;padding:0 10px;margin:12px 0;background:var(--box)}
+#mfBody .sec>summary{color:var(--ink);font:700 16px "Segoe UI",Arial,sans-serif;padding:10px 0}
+#mfBody .q1{border-top:1px solid var(--line);padding:8px 0}
+#mfBody .q1 a{color:var(--accent);text-decoration:none}
+#mfBody .q1 p{margin:.2em 0;line-height:1.6}
+#mfBody .q1 small{color:var(--soft)}
+#mfBody .sm1,.c .sm1{background:#fff7dc;color:#3a2f10;border-right:4px solid #d9a520;border-radius:6px;padding:6px 10px;margin:6px 0;line-height:1.6}
+#mfBody .mo{margin:6px 0 10px}
 #mfBody .ln{display:flex;gap:8px;margin:4px 0 12px}
 #mfBody .ln a{color:var(--accent);font:14px "Segoe UI",Arial,sans-serif;border:1px solid var(--line);border-radius:8px;padding:6px 10px;text-decoration:none}
 body.mfopen main{margin-left:min(460px,38vw)}
@@ -192,7 +200,11 @@ async function home(){
       + '<a href="install-asif.cmd" download>אסיף</a> · <a href="install-otzar.cmd" download>אוצר התורה</a> · <a href="install-hebrewbooks.cmd" download>היברובוקס</a><br>'
       + '<span style="color:var(--soft)">דרוש Windows 10 ומעלה. כל מאגר מותקן בנפרד, והמקום בדיסק לפי מה שבוחרים.</span></div>'); }
   for (const id of ['bToc', 'bGo', 'bCite', 'bHome']) $(id).style.display = 'none';
-  const list = CFG.books.endsWith('.gz') ? await gz(CFG.books) : await (await fetch(CFG.books)).json();      // [מזהה, שם, תחום, קטעים]
+  let list = CFG.books.endsWith('.gz') ? await gz(CFG.books) : await (await fetch(CFG.books)).json();      // [מזהה, שם, תחום, קטעים]
+  const RAV = {11: ['schwartz', 'הרב יואל שוורץ זצ״ל', 'ספריו: חינוך והשקפה, תולדות גדולי ישראל, הלכה למעשה, מועדים ומידות'], 12: ['steinhoiz', 'הרב דוד שטיינהויז', 'ספרים, דרשות ושיעורים: אהבת ה׳, ביטחון, הודיה ומועדים'], 13: ['diskin', 'הרב אליהו דיסקין', 'נחל אליהו: שיעורים, גליונות וחידושים על הפרשה והמועדים'], 14: ['miller', 'הרב אביגדור מילר זצ״ל', 'תורת אביגדור: עלונים על הפרשה והמועדים, בעברית ובאנגלית, למבוגרים ולילדים']};
+  const rav = CFG.lock ? null : RAV[Q.get('rav')], BOT = 'https://kvatzim.kvatzim.workers.dev/v/';
+  if (rav) { const n = Q.get('rav') + '.'; list = list.filter(b => b[0].startsWith(n)); document.title = rav[1] + ' – כל הספרים וחיפוש'; $('title').textContent = rav[1]; $('home').querySelector('h1').textContent = rav[1]; ravBox(rav, BOT); }
+  else if (!CFG.lock) $('bf').insertAdjacentHTML('beforebegin', '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">' + Object.entries(RAV).map(([n, x]) => '<a class="btn" style="text-decoration:none" href="?rav=' + n + '">📚 ' + x[1] + '</a>').join('') + '</div>');
   $('where').textContent = list.length.toLocaleString() + ' ספרים';
   function draw(){
     const f = $('bf').value.trim(), cats = new Map();
@@ -216,11 +228,22 @@ async function home(){
       d.insertAdjacentHTML('beforeend', inner(t));
       d.querySelectorAll(':scope > details.sub').forEach(sd => wire(sd, reg[sd.dataset.i]));
       const ul = d.querySelector(':scope > ul'); if (ul) fill(ul, reg[ul.dataset.i].books); };
-      if (f) d.open = true; };
+      if (f || Q.has('rav') && d.parentNode === $('cats')) d.open = true; };
     $('cats').innerHTML = [...cats].map(([c, bs]) => '<details><summary>' + esc(c) + ' <span>(' + bs.length.toLocaleString() + ')</span></summary></details>').join('') || '<div class="edge">לא נמצא ספר בשם הזה</div>';
     [...$('cats').children].forEach((d, i) => { if (d.tagName === 'DETAILS') wire(d, tree([...cats.values()][i])); });
   }
   $('bf').oninput = draw; draw();
+}
+
+// ----- הדף של רב אחד (?rav=11): חיפוש רק בספרים שלו (הבוט /v/<רב>/), ומתחתיו כל הספרים לקריאה
+function ravBox(rav, BOT){
+  const L = $('home').querySelector('.lead'); L.innerHTML = esc(rav[2]) + '. כל ספר נפתח לקריאה מלאה, ובראש כל קטע סיכום קצר. <a href="./">לכל הספרים באתר</a>';
+  L.insertAdjacentHTML('afterend', '<form id="rf" style="margin:16px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><input id="rq" placeholder="חיפוש בספרי ' + esc(rav[1]) + ': שאלה, נושא או ציטוט" style="flex:1;min-width:200px;font:17px \'Segoe UI\',Arial,sans-serif;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)"><button class="btn" style="font-size:16px">🔎 חיפוש</button><button class="btn" type="button" id="ra" style="font-size:16px">🤖 תשובה מהבוט</button></form><div id="rr"></div>');
+  $('ra').onclick = () => { const q = $('rq').value.trim(); open(BOT + rav[0] + '/' + (q ? '?q=' + encodeURIComponent(q) : ''), '_blank', 'noopener'); };
+  $('rf').onsubmit = async e => { e.preventDefault(); const q = $('rq').value.trim(), o = $('rr'); if (q.length < 2) return; o.innerHTML = '<div class="edge">מחפש…</div>';
+    let r; try { r = await (await fetch(BOT + rav[0] + '/search', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: q.slice(0, 300), k: 12, long: 1})})).json(); } catch (_) { r = {error: 1}; }
+    if (r.error) { o.innerHTML = '<div class="edge">החיפוש לא זמין כרגע. נסו שוב בעוד רגע.</div>'; return; }
+    o.innerHTML = r.results.length ? r.results.map(x => '<div class="c" style="border-top:1px solid var(--line);padding:12px 0"><a style="font-weight:700;color:var(--accent)" target="_blank" rel="noopener" href="' + esc(x.url.replace(/^.*\/mekorot\//, '')) + '">' + esc(x.source) + ' ↗</a>' + (x.head ? ' <small>' + esc(x.head) + '</small>' : '') + (x.summary ? '<div class="sm1"><b>סיכום:</b> ' + esc(x.summary) + '</div>' : '') + '<div>' + esc(x.excerpt) + '</div></div>').join('') : '<div class="edge">לא נמצא דבר. נסו ניסוח אחר.</div>'; };
 }
 
 // ----- חיפוש בתוך כל המאגרים (רק בספרייה הנעולה): השאלה עוברת ל-Worker ומשם למחשב שבו הספרייה (mekorot\lsearch.py)
@@ -395,7 +418,7 @@ async function book(){
     const out = [];
     for (let n = Math.floor(a / M.part); n <= Math.floor(b / M.part); n++) {
       const rows = await part(n);
-      for (let i = 0; i < rows.length; i++) { const id = n * M.part + i; if (id >= a && id <= b) out.push({ id, head: rows[i][0], end: rows[i][1], pars: rows[i][2] }); }
+      for (let i = 0; i < rows.length; i++) { const id = n * M.part + i; if (id >= a && id <= b) out.push({ id, head: rows[i][0], end: rows[i][1], pars: rows[i][2], sum: rows[i][3] || '' }); }
     }
     return out;
   }
@@ -416,6 +439,7 @@ async function book(){
     const safe = u => /^https?:\/\//.test(u) ? u : '';
     const vers = (M.ver || []).map(v => safe(v[1]) ? '<a target="_blank" rel="noopener" href="' + esc(v[1]) + '">' + esc(v[0]) + '</a>' : esc(v[0] + (v[1] ? ' (' + v[1] + ')' : ''))).join(' · ');
     if (CFG.lock) $('src').innerHTML = esc(M.corp || '') + (safe(M.url || '') ? ' · <a target="_blank" rel="noopener" href="' + esc(M.url) + '">המקור ברשת</a>' : '');
+    else if (M.corp) $('src').innerHTML = '<b><a href="?rav=' + BK[1] + '">' + esc(M.corp) + ' – כל הספרים וחיפוש</a></b>' + (safe(M.orig) ? ' · <a target="_blank" rel="noopener" href="' + esc(M.orig) + '">📄 לקובץ המקורי</a>' : '') + (M.ai ? '<br>הטקסט הוא תמלול של שיעור, וייתכנו בו טעויות שמיעה.' : '') + '<br>הסיכומים נכתבו בעזרת מחשב. הקובע הוא דברי הרב עצמם.';
     else $('src').innerHTML = (vers ? 'המהדורה: ' + vers + '<br>' : '') + 'הטקסט באדיבות ' + (safe(M.sef) ? '<a target="_blank" rel="noopener" href="' + esc(M.sef) + '">ספריא</a>' : 'ספריא') + ', לפי רישיון המהדורה.';
   }
 
@@ -428,7 +452,7 @@ async function book(){
       p[3] = p[3].slice(1).map(x => [Math.max(0, x[0] - cut), Math.max(0, x[1] - cut), x[2]]); return '<div class="st">' + hl(t) + '</div>'; };
     const mfu = (MF && MF.u[c.id]) || [], mfa = i => { const u = mfu[i]; return u && (MF.e[u] || MF.p[u - 1]) ? ' class="mf' + (u === mfOn ? ' on' : '') + '" data-u="' + u + '"' : ''; };
     const body = c.pars.map((q, qi) => { const p = [q[0], q[1], q[2], q[3] ? q[3].map(x => x.slice()) : []]; return (p[2] ? '<h3>' + esc(p[2]) + '</h3>' : '') + lead(p) + '<p' + mfa(qi) + '>' + (p[1] ? '<b class="sn">' + esc(p[1]) + '</b> ' : '') + rich(p) + '</p>'; }).join('');
-    return '<div class="c' + (hasTarget && c.id === I.target ? ' target' : '') + '" id="c' + c.id + '" data-head="' + esc(c.head) + '">' + body + '</div>';
+    return '<div class="c' + (hasTarget && c.id === I.target ? ' target' : '') + '" id="c' + c.id + '" data-head="' + esc(c.head) + '">' + (c.sum ? '<div class="sm1"><b>סיכום:</b> ' + esc(c.sum) + '</div>' : '') + body + '</div>';
   }
   function block(rows, start){ let h = '', prev = start; for (const c of rows) { if (c.head !== prev) { if (c.head) h += '<h3>' + esc(c.head) + '</h3>'; } h += html(c); prev = c.end || c.head; } return [h, prev]; }
   function prepend(rows){
@@ -489,6 +513,57 @@ async function book(){
         if (tx.scrollHeight > tx.clientHeight + 20 || t.reduce((s, p) => s + p[0].length, 0) > 900) { tx.classList.add('cut'); tx.insertAdjacentHTML('afterend', '<button class="mo">הצגת הכול ▾</button>'); d.querySelector('.mo').onclick = ev => { tx.classList.remove('cut'); ev.target.remove(); }; } }
       catch (e) { delete d.dataset.full; tx.innerHTML = '<p>הטקסט לא נטען. סגרו ופתחו שוב.</p>'; }
     }
+    // מדורים נוספים (mazkirim.py): השיעורים של הרב (y) ומי עוד מזכיר את המקום (q). נטענים רק כשפותחים חלונית
+    const XF = {}, extra = async d => { if (!(d in XF)) XF[d] = fetch(d + '/list.json').then(r => r.json()).then(l => l.includes(BK[2]) ? gz(d + '/' + BK[2] + '.json.gz') : null).catch(() => null); return XF[d]; };
+    const cutAt = (t, at) => { let a = Math.max(0, at - 150), z = Math.min(t.length, at + 350); if (a) a = t.indexOf(' ', a) + 1; if (z < t.length) z = t.lastIndexOf(' ', z); return (a ? '…' : '') + esc(t.slice(a, z)) + (z < t.length ? '…' : ''); };
+    const CAT = ['תנך', 'משנה', 'תוספתא', 'תלמוד', 'מדרש', 'הלכה', 'שאלות ותשובות', 'מוסר', 'מחשבת ישראל', 'חסידות', 'קבלה', 'סידור ותפילה'];
+    // מאגרי הרבנים והקבצים (otzarot.py): קודם הסיכום, אחריו הקטע
+    const OTZ = {myfiles: '📁 בקבצים של הרב יהודה טאוב', miller: '📘 הרב אביגדור מילר', schwartz: '📗 הרב יואל שוורץ', steinhoiz: '📙 הרב דוד שטיינהויז', diskin: '📕 הרב אליהו דיסקין', kedushas: '🏔 קדושת ציון', rimon: '📒 הרב יוסף צבי רימון'};
+    let OL; const OF = {};
+    async function otz(u){
+      OL = OL || fetch('o/list.json').then(r => r.json()).catch(() => ({}));
+      const have = (await OL)[BK[2]] || [], bots = Object.keys(OTZ).filter(b => have.includes(b));
+      const F = await Promise.all(bots.map(b => OF[b] = OF[b] || gz('o/' + b + '/' + BK[2] + '.json.gz').catch(() => { delete OF[b]; return null; }))); if (mfOn !== u) return;
+      const box = $('mfO'); box.innerHTML = '';
+      F.forEach((Y, i) => { if (!Y) return; const l = [...(Y.e[u] || []).map(x => [x, 0]), ...(Y.g[Y.p[u - 1]] || []).map(x => [x, 1])]; if (!l.length) return;
+        const d = document.createElement('details'); d.className = 'sec'; d.innerHTML = '<summary>' + OTZ[bots[i]] + ' (' + l.length + ')</summary><div class="its"></div>'; box.append(d); let at = 0;
+        const next = () => { const part = l.slice(at, at + 8); at += part.length; const old = d.querySelector('.mo'); if (old) old.remove();
+          d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w]) => { const [t, url] = Y.d[x[0]]; return '<div class="q1"><b>' + esc(t) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + (w ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + (x[3] ? '<div class="sm1"><b>סיכום:</b> ' + esc(x[3]) + '</div>' : '') + '<p>' + esc(x[2]) + '</p>' + (url ? '<a target="_blank" rel="noopener" href="' + esc(url + (url[0] === '?' ? '&p=' + x[4] : '')) + '">' + (url[0] === '?' ? 'לקריאה בספר ↗' : 'למקור המלא ↗') + '</a>' : '') + '</div>'; }).join(''));
+          if (at < l.length) { d.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; } };
+        d.ontoggle = () => { if (d.open && !at) next(); }; });
+    }
+    // חומרים מאתר הקול החמישי (baatar.py): על המקום עצמו, על הפרשה, ועל כל הפרק / העמוד
+    function atar(A, u){
+      const w = A.w.filter(x => x[1] <= u && u <= x[2]), seen = new Set(), secs = [['', A.e[u] || []], ...w.map(x => ['על כל פרשת ' + x[0], x[3]]), ['על כל ' + kind[1], A.g[A.p[u - 1]] || []]].map(([h, l]) => [h, l.filter(i => !seen.has(i) && seen.add(i))]).filter(x => x[1].length);
+      if (!seen.size) return; const n = secs.reduce((a, x) => a + x[1].length, 0);
+      $('mfA').innerHTML = '<details class="sec"><summary>🌐 באתר הקול החמישי (' + n + ')</summary></details>'; const d = $('mfA').firstChild;
+      for (const [h, l] of secs) { const box = document.createElement('div'); if (h) box.insertAdjacentHTML('beforeend', '<h4>' + esc(h) + ' (' + l.length + ')</h4>'); d.append(box); let at = 0;
+        const next = () => { const old = box.querySelector('.mo'); if (old) old.remove(); const part = l.slice(at, at + 8); at += part.length;
+          box.insertAdjacentHTML('beforeend', part.map(i => { const x = A.i[i]; return '<div class="q1"><a target="_blank" rel="noopener" href="' + esc(x[3]) + '"><b>' + esc(x[0]) + '</b> ↗</a>' + (x[1] ? ' <small>' + esc(x[1]) + '</small>' : '') + (x[2] ? '<p>' + esc(x[2]) + '</p>' : '') + '</div>'; }).join(''));
+          if (at < l.length) { box.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); box.querySelector('.mo').onclick = next; } }; next(); }
+    }
+    async function more2(u){
+      const Y = await extra('y'); if (mfOn !== u) return;
+      if (Y) { const a = Y.e[u] || [], g = (Y.g[Y.p[u - 1]] || []);
+        const it = x => '<details><summary>' + esc(Y.d[x[0]][0]) + '</summary><div class="tx">' + (x[1] ? '<p><b>' + esc(x[1]) + '</b></p>' : '') + '<p>' + esc(x[2]) + '</p></div><div class="ln"><a target="_blank" rel="noopener" href="' + esc(Y.d[x[0]][1]) + '">לשיעור המלא ↗</a></div></details>';
+        if (a.length + g.length) $('mfY').innerHTML = '<details class="sec"><summary>📖 בשיעורי הרב יהודה טאוב (' + (a.length + g.length) + ')</summary>' + a.map(it).join('') + (g.length ? '<h4>על כל ' + kind[1] + '</h4>' + g.map(it).join('') : '') + '</details>'; }
+      const A = await extra('a'); if (mfOn !== u) return;
+      if (A) atar(A, u);
+      await otz(u); if (mfOn !== u) return;
+      const L = await extra('l'); if (mfOn !== u) return;
+      if (L) { const n = L.e[u] || [], tot = n.reduce((a, b) => a + b, 0); if (tot) $('mfL2').innerHTML = '<details class="sec"><summary>🔒 במאגרים סגורים (' + tot + ')</summary>' + L.c.map((c, i) => n[i] ? '<div class="q1"><b>' + esc(c) + '</b> · ' + n[i] + ' מקורות</div>' : '').join('') + '<div class="sm1">מאגר סגור, נא לפנות למנהל האתר.</div></details>'; }
+      const X = await extra('q'); if (mfOn !== u || !X) return;
+      const own = X.e[u] || [], gr = X.g[X.p[u - 1]] || [], C = new Map(), add = (v, w) => { for (let i = 0; i < v.length; i += 4) { const c = X.c[v[i]][2]; if (!C.has(c)) C.set(c, []); C.get(c).push([...v.slice(i, i + 4), w]); } }; add(own, 0); add(gr, 1);
+      const n = (own.length + gr.length) / 4; if (!n) return;
+      const cs = [...C].sort((a, b) => (CAT.indexOf(a[0]) + 1 || 99) - (CAT.indexOf(b[0]) + 1 || 99));
+      $('mfQ').innerHTML = '<details class="sec" open><summary>🔎 ספרים שמזכירים את ' + ({'פסוק': 'הפסוק', 'משנה': 'המשנה'}[kind[0]] || 'המקום') + ' (' + n + ')</summary>' + cs.map(([c, l]) => '<details data-c="' + esc(c) + '"><summary>' + esc(c) + ' (' + l.length + ')</summary><div class="its"></div></details>').join('') + '</details>';
+      $('mfQ').querySelectorAll('details[data-c]').forEach(d => { const l = C.get(d.dataset.c), box = d.querySelector('.its'); let at = 0;
+        const next = async () => { const part = l.slice(at, at + 8); at += part.length; const old = d.querySelector('.mo'); if (old) old.remove(); const w = document.createElement('div'); w.innerHTML = '<p>טוען…</p>'; box.append(w);
+          const h = await Promise.all(part.map(async m => { const [ref, t] = X.c[m[0]]; try { const row = (await bpart(ref, Math.floor(m[1] / 150)))[m[1] % 150], p = row[2][m[2]] || row[2][0];
+            return '<div class="q1"><a target="_blank" rel="noopener" href="?b=' + ref + '&p=' + m[1] + '"><b>' + esc(t) + '</b>' + (row[0] ? ' · ' + esc(row[0]) : '') + ' ↗</a>' + (m[4] ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + '<p>' + cutAt(p[0], m[3]) + '</p></div>'; } catch (e) { return ''; } }));
+          w.innerHTML = h.join(''); if (at < l.length) { box.insertAdjacentHTML('afterend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; } };
+        d.ontoggle = () => { if (d.open && !at) next(); }; });
+    }
     const by = a => { const m = new Map(); for (let i = 0; i < (a || []).length; i += 4) { if (!m.has(a[i])) m.set(a[i], []); m.get(a[i]).push(a.slice(i, i + 4)); } return m; };
     const item = ([c, es], open) => '<details data-e="' + esc(JSON.stringify(es)) + '"' + (open ? ' open' : '') + '><summary>' + esc(MF.c[c][1]) + '</summary><div class="tx"><p>טוען…</p></div><div class="ln"><a target="_blank" rel="noopener" href="?b=' + MF.c[c][0] + '&p=' + es[0][1] + '">פתיחה בספר ↗</a></div></details>';
     function show(u, scroll){
@@ -502,7 +577,8 @@ async function book(){
       let h = first.length ? '<h4>המפרשים העיקריים</h4>' + first.map((x, i) => item(x, i < 3)).join('') : '';
       [...G].sort((a, b) => ord.indexOf(a[0]) - ord.indexOf(b[0])).forEach(([g, xs], j) => { h += '<h4>' + esc(first.length && g === 'מפרשים' ? 'עוד מפרשים' : g) + ' (' + xs.length + ')</h4>' + xs.map((x, i) => item(x, !first.length && !j && i < 3)).join(''); });
       if (all.size) h += '<h4>כתבו על כל ' + kind[1] + ' (' + all.size + ')</h4>' + [...all].map(x => item(x, false)).join('');
-      $('mfBody').innerHTML = h; $('mfBody').scrollTop = 0;
+      const cut = h.indexOf('<h4>', 5), sec = '<div id="mfA"></div><div id="mfY"></div><div id="mfO"></div><div id="mfQ"></div><div id="mfL2"></div>';       // אחרי המפרשים העיקריים
+      $('mfBody').innerHTML = first.length && cut > 0 ? h.slice(0, cut) + sec + h.slice(cut) : h + sec; $('mfBody').scrollTop = 0; more2(u);
       $('mfBody').querySelectorAll('details').forEach(d => { d.ontoggle = () => { if (d.open) fill(d); }; if (d.open) fill(d); });
       $('mf').hidden = false; document.body.classList.add('mfopen'); const hint = $('mfHint'); if (hint) hint.remove();
       if (ps[0] && (scroll || innerWidth <= 900)) { const y = ps[0].getBoundingClientRect().top; scrollTo({top: scrollY + y - 80, behavior: 'smooth'}); }
