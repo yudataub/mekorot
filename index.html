@@ -76,6 +76,7 @@ body.locked header,body.locked aside,body.locked main{display:none}
 #mfTop{padding:10px 14px;border-bottom:1px solid var(--line);background:var(--side)}
 #mfTop .r{display:flex;align-items:center;gap:6px}
 #mfTop b{flex:1;font-size:19px;line-height:1.3}
+#mfW{display:flex;gap:6px;margin-top:7px}#mfW:empty{display:none}#mfTop #mfW button{min-height:32px;padding:3px 13px;border-radius:16px;font-size:14px}#mfTop #mfW button[aria-pressed=true]{background:var(--accent);color:var(--paper);border-color:var(--accent)}#list h3.hw{cursor:pointer}#list h3.hw::after{content:' 📚 כל המקורות';font:14px "Segoe UI",Arial,sans-serif;color:var(--accent);opacity:.75}#list h3.hw:hover::after{opacity:1;text-decoration:underline}
 #mfTop small{display:block;color:var(--soft);font:14px/1.5 "Segoe UI",Arial,sans-serif;margin-top:3px}
 #mfTop button{min-width:38px;min-height:36px}
 #mfBody{flex:1;overflow:auto;padding:4px 14px 40px;font-size:.9em;overscroll-behavior:contain}
@@ -128,7 +129,7 @@ body.mfopen main{margin-left:min(460px,38vw)}
   <div id="home" hidden><h1>מאגר ספרי הקודש – המקורות</h1><div class="lead">הטקסט המלא של הספרים שבחיפוש. לשאלות במקורות: <a href="https://kvatzim.kvatzim.workers.dev/s/">חיפוש במאגר ספרי הקודש</a></div><div class="lead" id="mfHome">👆 בתנ״ך, במשנה, בגמרא, ברמב״ם, בטור ובשולחן ערוך: פותחים ספר, <b>לוחצים על פסוק, משנה, הלכה או סעיף</b>, ומקבלים את כל המפרשים.</div><input id="bf" placeholder="חיפוש ספר לפי שם"><div id="cats"><div class="edge">טוען את רשימת הספרים…</div></div></div>
   <div class="sig">📚 עוד חומרי לימוד תורניים – חינם, במאגר הקול החמישי: <a href="https://www.kol-toda.co.il/search/">https://www.kol-toda.co.il/search/</a><br>המאגר המלא: <a href="https://www.kol-toda.co.il/">https://www.kol-toda.co.il/</a></div>
 </main>
-<section id="mf" hidden aria-label="המפרשים"><div id="mfTop"><div class="r"><b id="mfT"></b><button id="mfP" title="הקודם" aria-label="הקודם">▲</button><button id="mfN" title="הבא" aria-label="הבא">▼</button><button id="mfL" title="העתקת קישור לכאן" aria-label="העתקת קישור">🔗</button><button id="mfX" title="סגירה" aria-label="סגירה">✕</button></div><small id="mfS"></small></div><div id="mfBody"></div></section>
+<section id="mf" hidden aria-label="המפרשים"><div id="mfTop"><div class="r"><b id="mfT"></b><button id="mfP" title="הקודם" aria-label="הקודם">▲</button><button id="mfN" title="הבא" aria-label="הבא">▼</button><button id="mfL" title="העתקת קישור לכאן" aria-label="העתקת קישור">🔗</button><button id="mfX" title="סגירה" aria-label="סגירה">✕</button></div><div id="mfW" role="group" aria-label="על מה להציג"></div><small id="mfS"></small></div><div id="mfBody"></div></section>
 <form id="gate" autocomplete="off" hidden><h1>🔒 דף מוגן</h1><p>הכניסו את קוד הגישה</p><input id="gKey" type="password" aria-label="קוד גישה"><button>כניסה</button><div id="gErr"></div></form>
 <div id="toast"></div>
 <script>
@@ -574,6 +575,12 @@ async function book(){
     const MAIN = ['רש"י', 'רשב"ם', 'תוספות', 'תרגום אונקלוס', 'רמב"ן', 'אבן עזרא', 'ספורנו', 'אור החיים', 'כלי יקר', 'רד"ק', 'מצודת דוד', 'מצודת ציון', 'מלבי"ם', 'ברטנורא', 'רמב"ם', 'תוספות יום טוב', 'כסף משנה', 'מגיד משנה', 'השגות הראב"ד',
       'משנה ברורה', 'ביאור הלכה', 'מגן אברהם', 'טורי זהב', 'שפתי כהן', 'מאירת עיניים', 'בית שמואל', 'חלקת מחוקק', 'בית יוסף', 'ב"ח', 'קרבן העדה', 'פני משה'];
     const nq = t => t.replace(/[״“”]/g, '"'), main = c => { const i = MAIN.indexOf(nq(MF.c[c][1])); return i < 0 ? 99 : i; };
+    // היקף התצוגה: 0 המקום עצמו, 1 כל הפרק / העמוד / הסימן, 2 כל הדף (גמרא). R = {u, w, a, b}: היחידות a עד b
+    let mfW = 0, mfR = null; const DAF = kind[1] === 'העמוד', gl = (u, w) => { const n = MF.n[u - 1] || '', i = n.lastIndexOf(','), g = i > 0 ? n.slice(0, i) : ''; return w === 2 ? g.replace(/\s*ע[״"][אב]$/, '') : g; }, tail = u => { const n = MF.n[u - 1] || ''; return n.slice(n.lastIndexOf(',') + 1).trim(); };
+    const range = (u, w) => { let a = u, b = u; const g = w && gl(u, w); if (g) { while (a > 1 && gl(a - 1, w) === g) a--; while (b < MF.n.length && gl(b + 1, w) === g) b++; } return {u, w: g ? w : 0, a, b}; };
+    const at0 = (R, w, v) => w ? ' <small>(על כל ' + kind[1] + (R.w === 2 ? ' ' + esc(gl(v, 1)) : '') + ')</small>' : R.w ? ' <small>(' + esc(R.w === 2 ? MF.n[v - 1] : tail(v)) + ')</small>' : '';
+    // מה שיש על היחידות שבהיקף: [פריט, על כל הקבוצה?, יחידה, הקובץ], בלי כפולים
+    const pick = (R, Y, key, P = u => Y.p[u - 1]) => { const own = [], gr = [], seen = new Set(), sg = new Set(); for (let v = R.a; v <= R.b; v++) { for (const x of Y.e[v] || []) { const k = key(x); if (R.w && seen.has(k)) continue; seen.add(k); own.push([x, 0, v, Y]); } const g = P(v); if (g && !sg.has(g)) { sg.add(g); for (const x of Y.g[g] || []) gr.push([x, 1, v, Y]); } } return R.w ? [...gr.filter(x => !seen.has(key(x[0]))), ...own] : [...own, ...gr]; };
     async function text(e){                // [מפרש, קטע, פסקה, כמה] -> הפסקאות
       const ref = MF.c[e[0]][0], out = []; let pos = e[1], par = e[2], left = e[3];
       while (left > 0) { const rows = await bpart(ref, Math.floor(pos / 150)), row = rows[pos % 150]; if (!row) break;
@@ -583,7 +590,7 @@ async function book(){
     const fmt = p => { let o = '', at = 0; for (const [a, b, k] of (p[3] || [])) { o += esc(p[0].slice(at, a)) + (k === 'b' ? '<b class="hd">' : '<span class="sm">') + esc(p[0].slice(a, b)) + (k === 'b' ? '</b>' : '</span>'); at = b; } return '<p>' + o + esc(p[0].slice(at)) + '</p>'; };
     async function fill(d){
       if (d.dataset.full) return; d.dataset.full = 1; const tx = d.querySelector('.tx'), es = JSON.parse(d.dataset.e);
-      try { const t = (await Promise.all(es.map(text))).flat(); tx.innerHTML = t.map(fmt).join('');
+      try { const T = await Promise.all(es.map(text)), t = T.flat(); let lu = 0; tx.innerHTML = T.map((q, i) => { const v = es[i][4], h = v && v !== lu ? '<div class="st">' + esc(mfR && mfR.w === 2 ? MF.n[v - 1] : tail(v)) + '</div>' : ''; lu = v || lu; return h + q.map(fmt).join(''); }).join('');
         if (tx.scrollHeight > tx.clientHeight + 20 || t.reduce((s, p) => s + p[0].length, 0) > 900) { tx.classList.add('cut'); tx.insertAdjacentHTML('afterend', '<button class="mo">הצגת הכול ▾</button>'); d.querySelector('.mo').onclick = ev => { tx.classList.remove('cut'); ev.target.remove(); }; } }
       catch (e) { delete d.dataset.full; tx.innerHTML = '<p>הטקסט לא נטען. סגרו ופתחו שוב.</p>'; }
     }
@@ -594,38 +601,41 @@ async function book(){
     // מאגרי הרבנים והקבצים (otzarot.py): קודם הסיכום, אחריו הקטע
     const OTZ = {myfiles: '📁 בקבצים של הרב יהודה טאוב', miller: '📘 הרב אביגדור מילר', schwartz: '📗 הרב יואל שוורץ', steinhoiz: '📙 הרב דוד שטיינהויז', diskin: '📕 הרב אליהו דיסקין', kedushas: '🏔 קדושת ציון', rabanim: '📚 ספרי רבנים ומחברים נוספים', rimon: '📒 הרב יוסף צבי רימון'};
     let OL; const OF = {};
-    async function otz(u){
+    async function otz(R){
       OL = OL || fetch('o/list.json').then(r => r.json()).catch(() => ({}));
       const have = (await OL)[BK[2]] || [], bots = Object.keys(OTZ).filter(b => have.includes(b));
-      const F = await Promise.all(bots.map(b => OF[b] = OF[b] || gz('o/' + b + '/' + BK[2] + '.json.gz').catch(() => { delete OF[b]; return null; }))); if (mfOn !== u) return;
+      const F = await Promise.all(bots.map(b => OF[b] = OF[b] || gz('o/' + b + '/' + BK[2] + '.json.gz').catch(() => { delete OF[b]; return null; }))); if (mfR !== R) return;
       const box = $('mfO'); box.innerHTML = '';
-      F.forEach((Y, i) => { if (!Y) return; const l = [...(Y.e[u] || []).map(x => [x, 0]), ...(Y.g[Y.p[u - 1]] || []).map(x => [x, 1])]; if (!l.length) return;
+      F.forEach((Y, i) => { if (!Y) return; const l = pick(R, Y, x => x[0] + '|' + x[4] + '|' + x[2].slice(0, 60)); if (!l.length) return;
         const d = document.createElement('details'); d.className = 'sec'; d.innerHTML = '<summary>' + OTZ[bots[i]] + ' (' + l.length + ')</summary><div class="its"></div>'; box.append(d); let at = 0;
         const next = () => { const part = l.slice(at, at + 8); at += part.length; const old = d.querySelector('.mo'); if (old) old.remove();
-          d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w]) => { const [t, url] = Y.d[x[0]]; return '<div class="q1"><b>' + esc(t) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + (w ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + (x[3] ? '<div class="sm1"><b>סיכום:</b> ' + esc(x[3]) + '</div>' : '') + '<p>' + esc(x[2]) + '</p>' + (url ? '<a target="_blank" rel="noopener"' + (url[0] !== '?' && x[4] != null ? ' data-o="' + bots[i] + '" data-at="' + x[4] + '"' : '') + ' href="' + esc(url + (url[0] === '?' ? '&p=' + x[4] : '')) + '">' + (url[0] === '?' ? 'לקריאה בספר ↗' : 'למקור המלא ↗') + '</a>' : '') + '</div>'; }).join(''));
+          d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w, v]) => { const [t, url] = Y.d[x[0]]; return '<div class="q1"><b>' + esc(t) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + at0(R, w, v) + (x[3] ? '<div class="sm1"><b>סיכום:</b> ' + esc(x[3]) + '</div>' : '') + '<p>' + esc(x[2]) + '</p>' + (url ? '<a target="_blank" rel="noopener"' + (url[0] !== '?' && x[4] != null ? ' data-o="' + bots[i] + '" data-at="' + x[4] + '"' : '') + ' href="' + esc(url + (url[0] === '?' ? '&p=' + x[4] : '')) + '">' + (url[0] === '?' ? 'לקריאה בספר ↗' : 'למקור המלא ↗') + '</a>' : '') + '</div>'; }).join(''));
           if (at < l.length) { d.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; } };
         d.ontoggle = () => { if (d.open && !at) next(); }; });
-      for (const x of OZ) { await ozh(u, box, x); if (mfOn !== u) return; }
+      for (const x of OZ) { await ozh(R, box, x); if (mfR !== R) return; }
     }
     // אוצר התורה (otzar_hatorah.py): קובץ קטן לכל 50 מקומות
     const OZ = [{d: 'z', r: '15', t: '🎓 אוצר התורה – שיעורי ישיבות וכוללים', e: 'מוצגים הראשונים. לחיפוש בכל המאגר: <a target="_blank" rel="noopener" href="https://kvatzim.kvatzim.workers.dev/o/">בוט אוצר התורה ↗</a>'}, {d: 'h', r: '17', t: '📜 היברובוקס – ספרי אחרונים, מוסר ושו״ת', e: 'מוצגים הראשונים. מכל ספר מוצג קטע קצר סביב המקום.'}];
-    async function ozh(u, box, S){
-      const ZF = S.f = S.f || {}; S.l = S.l || fetch(S.d + '.json').then(r => r.json()).catch(() => ({})); const m = Math.floor(u / 50); if (!((await S.l)[BK[2]] || []).includes(m)) return;
-      const Y = await (ZF[m] = ZF[m] || gz('../' + CFG.data + S.r + '/' + S.d + '/' + BK[2] + '/' + m + '.json.gz').catch(() => { delete ZF[m]; return null; })); if (mfOn !== u || !Y) return;
-      const g = Y.p[u], l = [...(Y.e[u] || []).map(x => [x, 0]), ...(Y.g[g] || []).map(x => [x, 1])], tot = (Y.c['e' + u] || 0) + (Y.c['g' + g] || 0); if (!l.length) return;
-      const d = document.createElement('details'); d.className = 'sec'; d.innerHTML = '<summary>' + S.t + ' (' + tot + ')</summary><div class="its"></div>'; box.append(d); let at = 0;
+    async function ozh(R, box, S){
+      const ZF = S.f = S.f || {}; S.l = S.l || fetch(S.d + '.json').then(r => r.json()).catch(() => ({})); const has = (await S.l)[BK[2]] || [], ms = []; for (let m = Math.floor(R.a / 50); m <= Math.floor(R.b / 50); m++) if (has.includes(m)) ms.push(m); if (!ms.length) return;
+      const F = (await Promise.all(ms.map(async m => [m, await (ZF[m] = ZF[m] || gz('../' + CFG.data + S.r + '/' + S.d + '/' + BK[2] + '/' + m + '.json.gz').catch(() => { delete ZF[m]; return null; }))]))).filter(x => x[1]); if (mfR !== R) return;
+      const sg = new Set(), sk = new Set(); let tot = 0, l = [];
+      for (const [m, Y] of F) { const Q = {...R, a: Math.max(R.a, m * 50), b: Math.min(R.b, m * 50 + 49)}, P = v => sg.has(Y.p[v]) ? 0 : Y.p[v]; l.push(...pick(Q, Y, x => Y.d[x[0]] + x[1] + x[2].slice(0, 60), P)); for (let v = Q.a; v <= Q.b; v++) { tot += Y.c['e' + v] || 0; const g = Y.p[v]; if (g && !sg.has(g)) { sg.add(g); tot += Y.c['g' + g] || 0; } } }
+      if (R.w) { l = l.filter(([x, , , Y]) => { const k = Y.d[x[0]] + x[1] + x[2].slice(0, 60); return !sk.has(k) && sk.add(k); }); l = [...l.filter(x => x[1]), ...l.filter(x => !x[1])]; } if (!l.length) return;
+      const d = document.createElement('details'); d.className = 'sec'; d.innerHTML = '<summary>' + S.t + ' (' + (R.w ? l.length + (tot > l.length ? '+' : '') : tot) + ')</summary><div class="its"></div>'; box.append(d); let at = 0;
       const next = () => { const part = l.slice(at, at + 8), old = d.querySelector('.mo'); at += part.length; if (old) old.remove();
-        d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w]) => '<div class="q1"><b>' + esc(Y.d[x[0]]) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + (w ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + '<p>' + esc(x[2]) + '</p></div>').join(''));
+        d.querySelector('.its').insertAdjacentHTML('beforeend', part.map(([x, w, v, Y]) => '<div class="q1"><b>' + esc(Y.d[x[0]]) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + at0(R, w, v) + '<p>' + esc(x[2]) + '</p></div>').join(''));
         if (at < l.length) { d.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; }
         else if (tot > l.length) d.insertAdjacentHTML('beforeend', '<p><small>' + S.e + '</small></p>'); };
       d.ontoggle = () => { if (d.open && !at) next(); };
     }
     // חומרים מאתר הקול החמישי (atar.py): לפי סוג ועם תמונה מקדימה; בכל סוג מהמדויק (המקום עצמו) אל הכללי (הפרק, הפרשה, כל הספר), והחומר של הרב קודם
     const ACAT = ['🎯 חידונים', '🎮 משחקים', '🖼️ מצגות', '📖 ספרים מדפדפים', '🎬 סרטונים', '📄 דפי עבודה, מבחנים וסיכומים', '📚 עוד'];
-    function atar(A, u){
+    function atar(A, R){
       if (!A.r) return; const seen = new Set(), C = ACAT.map(() => []), un = {'פסוק': 'הפסוק', 'משנה': 'המשנה'}[kind[0]] || 'המקום';
       const LV = ['על ' + un, 'על כל ' + kind[1], '', 'מזכיר את ' + un, '', M.c === 'תנך' ? 'על כל הספר' : 'על כל המסכת'];
-      for (const [lo, hi, lv, lab, its] of A.r) if (lo <= u && u <= hi) for (const i of its) if (!seen.has(i)) { seen.add(i); (C[A.i[i][1]] || C[6]).push([i, lab || LV[lv]]); }
+      const O = [1, 0, 2, 3, 4, 5], rs = A.r.filter(x => x[0] <= R.b && R.a <= x[1]); if (R.w) rs.sort((x, y) => O[x[2]] - O[y[2]] || x[0] - y[0]);      // בפרק שלם: קודם מה שעל כל הפרק, ואחריו לפי סדר הפסוקים
+      for (const [lo, hi, lv, lab, its] of rs) for (const i of its) if (!seen.has(i)) { seen.add(i); (C[A.i[i][1]] || C[6]).push([i, lab || (R.w && (lv === 0 || lv === 3) ? (lv ? 'מזכיר: ' : '') + (R.w === 2 ? MF.n[lo - 1] : tail(lo)) : LV[lv])]); }
       if (!seen.size) return; const cs = C.map((l, c) => [c, l]).filter(x => x[1].length);
       $('mfA').innerHTML = '<details class="sec"><summary>🌐 באתר הקול החמישי (' + seen.size + ')</summary><div class="ach">' + cs.map(([c, l]) => '<button data-c="' + c + '">' + ACAT[c] + ' <b>' + l.length + '</b></button>').join('') + '</div>'
         + cs.map(([c, l]) => '<details class="acat" data-c="' + c + '"><summary>' + ACAT[c] + ' (' + l.length + ')</summary><div class="its"></div></details>').join('') + '</details>';
@@ -640,56 +650,67 @@ async function book(){
       top.querySelector('.ach').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = top.querySelector('.acat[data-c="' + b.dataset.c + '"]'); d.open = true; d.scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
       top.addEventListener('toggle', () => { const f = top.querySelector('.acat'); if (top.open && f && !top.querySelector('.acat[open]')) f.open = true; });
     }
-    async function more2(u){
-      const Y = await extra('y'); if (mfOn !== u) return;
-      if (Y) { const a = Y.e[u] || [], g = (Y.g[Y.p[u - 1]] || []);
-        const it = x => '<details><summary>' + esc(Y.d[x[0]][0]) + '</summary><div class="tx">' + (x[1] ? '<p><b>' + esc(x[1]) + '</b></p>' : '') + '<p>' + esc(x[2]) + '</p></div><div class="ln"><a target="_blank" rel="noopener" href="' + esc(Y.d[x[0]][1]) + '">לשיעור המלא ↗</a></div></details>';
+    async function more2(R){
+      const Y = await extra('y'); if (mfR !== R) return;
+      if (Y) { const l = pick(R, Y, x => x[0] + '|' + x[2].slice(0, 60)), a = l.filter(x => !x[1]), g = l.filter(x => x[1]);
+        const it = ([x, w, v]) => '<details><summary>' + esc(Y.d[x[0]][0]) + (R.w && !w ? at0(R, w, v) : '') + '</summary><div class="tx">' + (x[1] ? '<p><b>' + esc(x[1]) + '</b></p>' : '') + '<p>' + esc(x[2]) + '</p></div><div class="ln"><a target="_blank" rel="noopener" href="' + esc(Y.d[x[0]][1]) + '">לשיעור המלא ↗</a></div></details>';
         if (a.length + g.length) $('mfY').innerHTML = '<details class="sec"><summary>📖 בשיעורי הרב יהודה טאוב (' + (a.length + g.length) + ')</summary>' + a.map(it).join('') + (g.length ? '<h4>על כל ' + kind[1] + '</h4>' + g.map(it).join('') : '') + '</details>'; }
-      const A = await extra('a'); if (mfOn !== u) return;
-      if (A) atar(A, u);
-      await otz(u); if (mfOn !== u) return;
-      const L = await extra('l'); if (mfOn !== u) return;
-      if (L) { const n = L.e[u] || [], tot = n.reduce((a, b) => a + b, 0); if (tot) $('mfL2').innerHTML = '<details class="sec"><summary>🔒 במאגרים סגורים (' + tot + ')</summary>' + L.c.map((c, i) => n[i] ? '<div class="q1"><b>' + esc(c) + '</b> · ' + n[i] + ' מקורות</div>' : '').join('') + '<div class="sm1">מאגר סגור, נא לפנות למנהל האתר.</div></details>'; }
-      const X = await extra('q'); if (mfOn !== u || !X) return;
-      const own = X.e[u] || [], gr = X.g[X.p[u - 1]] || [], C = new Map(), add = (v, w) => { for (let i = 0; i < v.length; i += 4) { const c = X.c[v[i]][2]; if (!C.has(c)) C.set(c, []); C.get(c).push([...v.slice(i, i + 4), w]); } }; add(own, 0); add(gr, 1);
-      const n = (own.length + gr.length) / 4; if (!n) return;
+      const A = await extra('a'); if (mfR !== R) return;
+      if (A) atar(A, R);
+      await otz(R); if (mfR !== R) return;
+      const L = await extra('l'); if (mfR !== R) return;
+      if (L) { const n = L.c.map((_, i) => { let t = 0; for (let v = R.a; v <= R.b; v++) t = Math.max(t, (L.e[v] || [])[i] || 0); return t; }), tot = n.reduce((a, b) => a + b, 0); if (tot) $('mfL2').innerHTML = '<details class="sec"><summary>🔒 במאגרים סגורים (' + tot + (R.w ? '+' : '') + ')</summary>' + L.c.map((c, i) => n[i] ? '<div class="q1"><b>' + esc(c) + '</b> · ' + (R.w ? 'לפחות ' : '') + n[i] + ' מקורות</div>' : '').join('') + '<div class="sm1">מאגר סגור, נא לפנות למנהל האתר.</div></details>'; }
+      const X = await extra('q'); if (mfR !== R || !X) return;
+      const C = new Map(), sq = new Set(), sg = new Set(); let n = 0; const add = (v, w, u) => { for (let i = 0; i < v.length; i += 4) { const k = v[i] + '|' + v[i + 1] + '|' + v[i + 2]; if (R.w && sq.has(k)) continue; sq.add(k); n++; const c = X.c[v[i]][2]; if (!C.has(c)) C.set(c, []); C.get(c).push([...v.slice(i, i + 4), w, u]); } };
+      const gr = () => { for (let v = R.a; v <= R.b; v++) { const g = X.p[v - 1]; if (g && !sg.has(g)) { sg.add(g); add(X.g[g] || [], 1, v); } } }; if (R.w) gr(); for (let v = R.a; v <= R.b; v++) add(X.e[v] || [], 0, v); if (!R.w) gr(); if (!n) return;
       const cs = [...C].sort((a, b) => (CAT.indexOf(a[0]) + 1 || 99) - (CAT.indexOf(b[0]) + 1 || 99));
-      $('mfQ').innerHTML = '<details class="sec" open><summary>🔎 ספרים שמזכירים את ' + ({'פסוק': 'הפסוק', 'משנה': 'המשנה'}[kind[0]] || 'המקום') + ' (' + n + ')</summary>' + cs.map(([c, l]) => '<details data-c="' + esc(c) + '"><summary>' + esc(c) + ' (' + l.length + ')</summary><div class="its"></div></details>').join('') + '</details>';
+      $('mfQ').innerHTML = '<details class="sec" open><summary>🔎 ספרים שמזכירים את ' + (R.w === 2 ? 'הדף' : R.w ? kind[1] : {'פסוק': 'הפסוק', 'משנה': 'המשנה'}[kind[0]] || 'המקום') + ' (' + n + ')</summary>' + cs.map(([c, l]) => '<details data-c="' + esc(c) + '"><summary>' + esc(c) + ' (' + l.length + ')</summary><div class="its"></div></details>').join('') + '</details>';
       $('mfQ').querySelectorAll('details[data-c]').forEach(d => { const l = C.get(d.dataset.c), box = d.querySelector('.its'); let at = 0;
         const next = async () => { const part = l.slice(at, at + 8); at += part.length; const old = d.querySelector('.mo'); if (old) old.remove(); const w = document.createElement('div'); w.innerHTML = '<p>טוען…</p>'; box.append(w);
           const h = await Promise.all(part.map(async m => { const [ref, t] = X.c[m[0]]; try { const row = (await bpart(ref, Math.floor(m[1] / 150)))[m[1] % 150], p = row[2][m[2]] || row[2][0];
-            return '<div class="q1"><a target="_blank" rel="noopener" href="?b=' + ref + '&p=' + m[1] + '"><b>' + esc(t) + '</b>' + (row[0] ? ' · ' + esc(row[0]) : '') + ' ↗</a>' + (m[4] ? ' <small>(על כל ' + kind[1] + ')</small>' : '') + '<p>' + cutAt(p[0], m[3]) + '</p></div>'; } catch (e) { return ''; } }));
+            return '<div class="q1"><a target="_blank" rel="noopener" href="?b=' + ref + '&p=' + m[1] + '"><b>' + esc(t) + '</b>' + (row[0] ? ' · ' + esc(row[0]) : '') + ' ↗</a>' + at0(R, m[4], m[5]) + '<p>' + cutAt(p[0], m[3]) + '</p></div>'; } catch (e) { return ''; } }));
           w.innerHTML = h.join(''); if (at < l.length) { box.insertAdjacentHTML('afterend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; } };
         d.ontoggle = () => { if (d.open && !at) next(); }; });
     }
     const by = a => { const m = new Map(); for (let i = 0; i < (a || []).length; i += 4) { if (!m.has(a[i])) m.set(a[i], []); m.get(a[i]).push(a.slice(i, i + 4)); } return m; };
     const item = ([c, es], open) => '<details data-e="' + esc(JSON.stringify(es)) + '"' + (open ? ' open' : '') + '><summary>' + esc(MF.c[c][1]) + '</summary><div class="tx"><p>טוען…</p></div><div class="ln"><a target="_blank" rel="noopener" href="?b=' + MF.c[c][0] + '&p=' + es[0][1] + '">פתיחה בספר ↗</a></div></details>';
-    function show(u, scroll){
-      mfOn = u; const own = by(MF.e[u]), gr = MF.p[u - 1] ? MF.g[MF.p[u - 1] - 1] : null, all = by(gr && gr[1]);
+    function show(u, scroll, w = 0){
+      const R = mfR = range(u, w); mfW = R.w; mfOn = u; let own, all;
+      if (!R.w) { const gr = MF.p[u - 1] ? MF.g[MF.p[u - 1] - 1] : null; own = by(MF.e[u]); all = by(gr && gr[1]); }
+      else { own = new Map(); all = new Map(); const sg = new Set(), put = (m, src, v) => { for (const [c, es] of by(src)) { if (!m.has(c)) m.set(c, []); const l = m.get(c); for (const x of es) if (!l.some(y => y[1] === x[1] && y[2] === x[2])) l.push([...x, v]); } };
+        for (let v = R.a; v <= R.b; v++) { put(own, MF.e[v], v); const g = MF.p[v - 1]; if (g && !sg.has(g)) { sg.add(g); put(all, MF.g[g - 1][1], 0); } } }
+      const opts = [[0, {'פסוק': 'הפסוק', 'משנה': 'המשנה', 'סעיף': 'הסעיף', 'הלכה': 'ההלכה'}[kind[0]] || 'הקטע'], ...(gl(u, 1) ? [[1, 'כל ' + kind[1]]] : []), ...(DAF && gl(u, 1) ? [[2, 'כל הדף']] : [])];
+      $('mfW').innerHTML = opts.length > 1 ? opts.map(([k, t]) => '<button data-w="' + k + '" aria-pressed="' + (k === R.w) + '">' + t + '</button>').join('') : '';
       document.querySelectorAll('p.mf.on').forEach(x => x.classList.remove('on')); const ps = document.querySelectorAll('p.mf[data-u="' + u + '"]'); ps.forEach(x => x.classList.add('on'));
-      $('mfT').textContent = M.t + ' ' + MF.n[u - 1];
-      $('mfS').textContent = (own.size ? own.size === 1 ? 'מפרש אחד' : own.size + ' מפרשים' : 'אין מפרש שמסומן בדיוק כאן') + (all.size ? ' · ועוד ' + all.size + ' על כל ' + kind[1] : '');
+      $('mfT').textContent = M.t + ' ' + (R.w ? (R.w === 2 ? 'דף ' : '') + gl(u, R.w) : MF.n[u - 1]);
+      $('mfS').textContent = (own.size ? own.size === 1 ? 'מפרש אחד' : own.size + ' מפרשים' : R.w ? 'אין מפרשים מסומנים' : 'אין מפרש שמסומן בדיוק כאן') + (all.size ? ' · ועוד ' + all.size + ' על כל ' + kind[1] : '');
       const L = [...own], first = L.filter(x => main(x[0]) < 99).sort((a, b) => main(a[0]) - main(b[0])), G = new Map();
       for (const x of L) if (main(x[0]) === 99) { const g = MF.c[x[0]][2]; if (!G.has(g)) G.set(g, []); G.get(g).push(x); }
       const ord = ['תרגומים', 'ראשונים', 'נושאי כלים', 'אחרונים', 'מפרשים', 'פירושים מאוחרים'];
-      let h = first.length ? '<h4>המפרשים העיקריים</h4>' + first.map((x, i) => item(x, i < 3)).join('') : '';
-      [...G].sort((a, b) => ord.indexOf(a[0]) - ord.indexOf(b[0])).forEach(([g, xs], j) => { h += '<h4>' + esc(first.length && g === 'מפרשים' ? 'עוד מפרשים' : g) + ' (' + xs.length + ')</h4>' + xs.map((x, i) => item(x, !first.length && !j && i < 3)).join(''); });
+      let h = first.length ? '<h4>המפרשים העיקריים</h4>' + first.map((x, i) => item(x, i < (R.w ? 1 : 3))).join('') : '';
+      [...G].sort((a, b) => ord.indexOf(a[0]) - ord.indexOf(b[0])).forEach(([g, xs], j) => { h += '<h4>' + esc(first.length && g === 'מפרשים' ? 'עוד מפרשים' : g) + ' (' + xs.length + ')</h4>' + xs.map((x, i) => item(x, !first.length && !j && i < (R.w ? 1 : 3))).join(''); });
       if (all.size) h += '<h4>כתבו על כל ' + kind[1] + ' (' + all.size + ')</h4>' + [...all].map(x => item(x, false)).join('');
       const cut = h.indexOf('<h4>', 5), sec = '<div id="mfA"></div><div id="mfY"></div><div id="mfO"></div><div id="mfQ"></div><div id="mfL2"></div>';       // אחרי המפרשים העיקריים
-      $('mfBody').innerHTML = first.length && cut > 0 ? h.slice(0, cut) + sec + h.slice(cut) : h + sec; $('mfBody').scrollTop = 0; more2(u);
+      $('mfBody').innerHTML = first.length && cut > 0 ? h.slice(0, cut) + sec + h.slice(cut) : h + sec; $('mfBody').scrollTop = 0; more2(R);
       $('mfBody').querySelectorAll('details').forEach(d => { d.ontoggle = () => { if (d.open) fill(d); }; if (d.open) fill(d); });
       $('mf').hidden = false; document.body.classList.add('mfopen'); const hint = $('mfHint'); if (hint) hint.remove();
       if (ps[0] && (scroll || innerWidth <= 900)) { const y = ps[0].getBoundingClientRect().top; scrollTo({top: scrollY + y - 80, behavior: 'smooth'}); }
-      try { history.replaceState(null, '', link(+(ps[0] ? ps[0].closest('.c').id.slice(1) : I.target)) + '&u=' + u); } catch (_) {}
+      try { history.replaceState(null, '', link(+(ps[0] ? ps[0].closest('.c').id.slice(1) : I.target)) + '&u=' + u + (R.w ? '&w=' + R.w : '')); } catch (_) {}
     }
-    const close = () => { $('mf').hidden = true; document.body.classList.remove('mfopen'); document.querySelectorAll('p.mf.on').forEach(x => x.classList.remove('on')); mfOn = 0; try { history.replaceState(null, '', location.href.replace(/&u=\d+/, '')); } catch (_) {} };
+    const close = () => { $('mf').hidden = true; document.body.classList.remove('mfopen'); document.querySelectorAll('p.mf.on').forEach(x => x.classList.remove('on')); mfOn = 0; try { history.replaceState(null, '', location.href.replace(/&u=\d+(&w=\d)?/, '')); } catch (_) {} };
     async function step(d){
-      let u = mfOn + d; while (u > 0 && u <= MF.n.length && !MF.e[u] && !MF.p[u - 1]) u += d;
+      let u = mfR && mfR.w ? (d > 0 ? mfR.b + 1 : range(Math.max(1, mfR.a - 1), mfR.w).a) : mfOn + d; const w = mfW; if (w && d < 0 && mfR.a === 1) return; while (u > 0 && u <= MF.n.length && !MF.e[u] && !MF.p[u - 1]) u += d;
       if (u < 1 || u > MF.n.length) return;
-      if (!document.querySelector('p.mf[data-u="' + u + '"]')) await more(d);
-      if (document.querySelector('p.mf[data-u="' + u + '"]')) show(u, true);
+      for (let i = 0; i < (w ? 12 : 1) && !document.querySelector('p.mf[data-u="' + u + '"]'); i++) await more(d);
+      if (document.querySelector('p.mf[data-u="' + u + '"]')) show(u, true, w);
     }
-    $('list').addEventListener('click', e => { const p = e.target.closest('p.mf'); if (!p || e.target.closest('a') || String(getSelection()).trim()) return; const u = +p.dataset.u; if (u === mfOn) close(); else show(u); });
+    $('list').addEventListener('click', e => { const p = e.target.closest('p.mf'); if (!p || e.target.closest('a') || String(getSelection()).trim()) return; const u = +p.dataset.u; if (u === mfOn && !mfW) close(); else show(u); });
+    $('mfW').onclick = e => { const b = e.target.closest('button'); if (b && +b.dataset.w !== mfW) show(mfOn, false, +b.dataset.w); };
+    // כותרת של פרק / עמוד בטקסט: לחיצה מציגה את כל המקורות עליו
+    const headU = h => { let n = h.nextElementSibling; if (!n) n = h.parentElement.nextElementSibling; while (n && !n.matches('h3')) { const p = n.matches('p.mf') ? n : n.querySelector('p.mf'); if (p) return +p.dataset.u; n = n.nextElementSibling; } return 0; };
+    const heads = () => document.querySelectorAll('#list h3:not([data-h])').forEach(h => { h.dataset.h = 1; const u = headU(h); if (u && gl(u, 1)) { h.classList.add('hw'); h.title = 'כל המקורות על ' + gl(u, 1); } });
+    new MutationObserver(heads).observe($('list'), {childList: true}); heads();
+    $('list').addEventListener('click', e => { const h = e.target.closest('h3.hw'), u = h && !String(getSelection()).trim() && headU(h); if (u) show(u, false, 1); });
     $('mfX').onclick = close; $('mfN').onclick = () => step(1); $('mfP').onclick = () => step(-1);
     $('mfL').onclick = () => { const u = location.href; navigator.clipboard.writeText($('mfT').textContent + ' – המפרשים\n' + u).then(() => toast('הקישור הועתק'), () => toast(u)); };
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mf').hidden) close(); });
@@ -713,7 +734,7 @@ async function book(){
   await more(1);
   if (first > I.lo) { busy = true; const rows = await get(Math.max(I.lo, first - 6), first - 1); busy = false; prepend(rows); }
   edges(); goTarget(false);
-  if (MF && +Q.get('u') > 0 && +Q.get('u') <= MF.n.length) MF.show(+Q.get('u'), true);
+  if (MF && +Q.get('u') > 0 && +Q.get('u') <= MF.n.length) MF.show(+Q.get('u'), true, +Q.get('w') || 0);
   setTimeout(() => {
     const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) more(e.target.id === 'top' ? -1 : 1); }, {rootMargin: '600px'});
     io.observe($('top')); io.observe($('bottom'));
