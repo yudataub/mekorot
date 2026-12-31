@@ -95,6 +95,11 @@ body.locked header,body.locked aside,body.locked main{display:none}
 #xt p{margin:.35em 0}#xt p.on{border-right:3px solid var(--accent);padding-right:8px}#xt>a{color:var(--accent);font-size:14px}@media print{#xt{display:none}.xr{text-decoration:none}}
 #mfBody .sm1,.c .sm1,#xt .sm1{background:#fff7dc;color:#3a2f10;border-right:4px solid #d9a520;border-radius:6px;padding:6px 10px;margin:6px 0;line-height:1.6}
 #mfBody .mo{margin:6px 0 10px}
+#mfBody .ach{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px}#mfBody .ach button{font:600 14px "Segoe UI",Arial,sans-serif;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}#mfBody .ach button:hover{border-color:var(--accent)}#mfBody .ach b{color:var(--accent)}
+#mfBody .acat{border-top:1px solid var(--line)}#mfBody .acat>summary{font:700 15px "Segoe UI",Arial,sans-serif;color:var(--ink)}
+#mfBody .ac1{display:flex;gap:10px;align-items:flex-start}#mfBody .ac1>div{min-width:0;flex:1}#mfBody .ath{flex:0 0 112px}#mfBody .ath img{display:block;width:112px;height:74px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff}
+#mfBody .am{margin-top:3px;line-height:1.9}#mfBody .alv{display:inline-block;font:12px "Segoe UI",Arial,sans-serif;background:var(--line);color:var(--ink);border-radius:999px;padding:1px 9px;margin-inline-start:6px;white-space:nowrap}#mfBody .alv.own{background:#fff0c2;color:#5a4300}
+@media(max-width:560px){#mfBody .ath{flex-basis:88px}#mfBody .ath img{width:88px;height:60px}}
 #mfBody .ln{display:flex;gap:8px;margin:4px 0 12px}
 #mfBody .ln a{color:var(--accent);font:14px "Segoe UI",Arial,sans-serif;border:1px solid var(--line);border-radius:8px;padding:6px 10px;text-decoration:none}
 body.mfopen main{margin-left:min(460px,38vw)}
@@ -571,15 +576,25 @@ async function book(){
         else if (tot > l.length) d.insertAdjacentHTML('beforeend', '<p><small>' + S.e + '</small></p>'); };
       d.ontoggle = () => { if (d.open && !at) next(); };
     }
-    // חומרים מאתר הקול החמישי (baatar.py): על המקום עצמו, על הפרשה, ועל כל הפרק / העמוד
+    // חומרים מאתר הקול החמישי (atar.py): לפי סוג ועם תמונה מקדימה; בכל סוג מהמדויק (המקום עצמו) אל הכללי (הפרק, הפרשה, כל הספר), והחומר של הרב קודם
+    const ACAT = ['🎯 חידונים', '🎮 משחקים', '🖼️ מצגות', '📖 ספרים מדפדפים', '🎬 סרטונים', '📄 דפי עבודה, מבחנים וסיכומים', '📚 עוד'];
     function atar(A, u){
-      const w = A.w.filter(x => x[1] <= u && u <= x[2]), seen = new Set(), secs = [['', A.e[u] || []], ...w.map(x => ['על כל פרשת ' + x[0], x[3]]), ['על כל ' + kind[1], A.g[A.p[u - 1]] || []]].map(([h, l]) => [h, l.filter(i => !seen.has(i) && seen.add(i))]).filter(x => x[1].length);
-      if (!seen.size) return; const n = secs.reduce((a, x) => a + x[1].length, 0);
-      $('mfA').innerHTML = '<details class="sec"><summary>🌐 באתר הקול החמישי (' + n + ')</summary></details>'; const d = $('mfA').firstChild;
-      for (const [h, l] of secs) { const box = document.createElement('div'); if (h) box.insertAdjacentHTML('beforeend', '<h4>' + esc(h) + ' (' + l.length + ')</h4>'); d.append(box); let at = 0;
-        const next = () => { const old = box.querySelector('.mo'); if (old) old.remove(); const part = l.slice(at, at + 8); at += part.length;
-          box.insertAdjacentHTML('beforeend', part.map(i => { const x = A.i[i]; return '<div class="q1"><a target="_blank" rel="noopener" href="' + esc(x[3]) + '"><b>' + esc(x[0]) + '</b> ↗</a>' + (x[1] ? ' <small>' + esc(x[1]) + '</small>' : '') + (x[2] ? '<p>' + esc(x[2]) + '</p>' : '') + '</div>'; }).join(''));
-          if (at < l.length) { box.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); box.querySelector('.mo').onclick = next; } }; next(); }
+      if (!A.r) return; const seen = new Set(), C = ACAT.map(() => []), un = {'פסוק': 'הפסוק', 'משנה': 'המשנה'}[kind[0]] || 'המקום';
+      const LV = ['על ' + un, 'על כל ' + kind[1], '', 'מזכיר את ' + un, '', M.c === 'תנך' ? 'על כל הספר' : 'על כל המסכת'];
+      for (const [lo, hi, lv, lab, its] of A.r) if (lo <= u && u <= hi) for (const i of its) if (!seen.has(i)) { seen.add(i); (C[A.i[i][1]] || C[6]).push([i, lab || LV[lv]]); }
+      if (!seen.size) return; const cs = C.map((l, c) => [c, l]).filter(x => x[1].length);
+      $('mfA').innerHTML = '<details class="sec"><summary>🌐 באתר הקול החמישי (' + seen.size + ')</summary><div class="ach">' + cs.map(([c, l]) => '<button data-c="' + c + '">' + ACAT[c] + ' <b>' + l.length + '</b></button>').join('') + '</div>'
+        + cs.map(([c, l]) => '<details class="acat" data-c="' + c + '"><summary>' + ACAT[c] + ' (' + l.length + ')</summary><div class="its"></div></details>').join('') + '</details>';
+      const top = $('mfA').firstChild;
+      top.querySelectorAll('.acat').forEach(d => { const l = C[d.dataset.c], box = d.querySelector('.its'); let at = 0;
+        const next = () => { const old = d.querySelector('.mo'); if (old) old.remove(); const part = l.slice(at, at + 10); at += part.length;
+          box.insertAdjacentHTML('beforeend', part.map(([i, lab]) => { const x = A.i[i], h = ' target="_blank" rel="noopener" href="' + esc(x[3]) + '"';
+            return '<div class="q1 ac1">' + (x[4] ? '<a class="ath" tabindex="-1" aria-hidden="true"' + h + '><img src="' + esc(x[4]) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>' : '')
+              + '<div><a' + h + '><b>' + esc(x[0]) + '</b> ↗</a><div class="am">' + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + (lab ? '<span class="alv">' + esc(lab) + '</span>' : '') + (x[5] ? '<span class="alv own">מהחומרים של הרב</span>' : '') + '</div></div></div>'; }).join(''));
+          if (at < l.length) { d.insertAdjacentHTML('beforeend', '<button class="mo">עוד ' + (l.length - at) + ' ▾</button>'); d.querySelector('.mo').onclick = next; } };
+        d.ontoggle = () => { if (d.open && !at) next(); }; });
+      top.querySelector('.ach').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = top.querySelector('.acat[data-c="' + b.dataset.c + '"]'); d.open = true; d.scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
+      top.addEventListener('toggle', () => { const f = top.querySelector('.acat'); if (top.open && f && !top.querySelector('.acat[open]')) f.open = true; });
     }
     async function more2(u){
       const Y = await extra('y'); if (mfOn !== u) return;
