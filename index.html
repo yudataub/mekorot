@@ -521,10 +521,13 @@ async function book(){
   const VAL = {א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10, כ: 20, ך: 20, ל: 30, מ: 40, ם: 40, נ: 50, ן: 50, ס: 60, ע: 70, פ: 80, ף: 80, צ: 90, ץ: 90, ק: 100, ר: 200, ש: 300, ת: 400};
   const heb = (w, pre) => { w = w || ''; let x = w.replace(/[^א-ת0-9]/g, ''); if (/^\d+$/.test(x)) return +x; if (pre && x.length > 1 && pre.includes(x[0]) && /["״'׳’]/.test(w)) x = x.slice(1); let v = 0, last = 1e4; if (x === 'טו' || x === 'טז') return x === 'טו' ? 15 : 16; for (const c of x) { const n = VAL[c]; if (n > last && c !== 'ת') return 0; v += n; last = n; } return v; };
   const nrm = t => t.replace(/[\u0591-\u05BD\u05BF-\u05C7״"׳'`’]/g, '').replace(/[ךםןףץ]/g, c => ({ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ'}[c])).replace(/[^א-ת0-9]+/g, ' ').trim();
+  // is_number ב-maftech_refs.py: 'סימן שמ"א ט, א', 'דף ע"ז ב' – קיצור שהוא מספר ולא שם ספר
+  const SIMAN = /(?:^|[^א-ת"״])[ובלמהש]{0,2}(?:סימן|סימנים|סי["״'׳’]|דף|אות|סעיף|או["״'׳’]ח|יו["״'׳’]ד|אה["״'׳’]ע|אהע["״'׳’]ז|חו["״'׳’]מ)[\s:.,]{1,3}$/, PREVN = /(?:^|[^א-ת])([א-ת]{1,3}["״'׳’][א-ת])[,\s]{1,3}$/;
+  const isNum = (n, before) => { const Z = NJ.kz || []; if (!Z.includes(n)) return false; if (SIMAN.test(before)) return true; const p = before.match(PREVN), a = p ? heb(p[1]) : 0, b = heb(n); return !!(a && b && b > a && b - a <= 3 && !Z.includes(nrm(p[1]))); };
   function cites(t){      // -> [[התחלה, סוף, ספר, קטע, פסקה]]
     const out = [], par = i => { const h = t.slice(Math.max(0, i - 60), i); return h.lastIndexOf('(') > h.lastIndexOf(')') || h.lastIndexOf('[') > h.lastIndexOf(']'); };
     for (const m of t.matchAll(NJ.R)) {
-      const n = nrm(m[2]), K = NJ.nm[n]; if (!K) continue; if (/^[א-ת]["״]$/.test(m[4])) continue; const s = m.index + m[1].length, mid = m[3], pw = nrm(t.slice(Math.max(0, m.index - 26), m.index)).split(' ').slice(-2).join(' '); let e = m.index + m[0].length, hit = null;
+      const n = nrm(m[2]), K = NJ.nm[n]; if (!K || isNum(n, t.slice(Math.max(0, m.index - 24), m.index))) continue; if (/^[א-ת]["״]$/.test(m[4])) continue; const s = m.index + m[1].length, mid = m[3], pw = nrm(t.slice(Math.max(0, m.index - 26), m.index)).split(' ').slice(-2).join(' '); let e = m.index + m[0].length, hit = null;
       if (/ירוש|ירו$|תוספת|הלכות|הל$|רמבמ|טור$|שבע$|פרשת$|רבה$/.test(pw)) continue;
       if (K[0] === 't') { const B = NJ.tb['t' + K[1]], a = heb(m[4], 'פ'), b = heb(m[7], ''); if (/^(שמ|מל|דהי) /.test(n) && !/["״'׳’]/.test(m[2])) continue; if (B && a && b && B[1][a]) hit = [B[0], B[1][a][b - 1]]; }
       else { const prk = /פרק|פ['׳"״]/.test(mid) || /^פ['׳"״]/.test(m[4]) && !(K[1] && (m[5] || /^[אב]['׳]?$/.test(m[7] || ''))), msh = /משנה$|משניות$|מתניתינ$|(^| )מ$/.test(pw), S = NJ.tb['s' + K[1]], M = NJ.tb['m' + K[2]]; if (/[.;]/.test(mid) && !par(m.index) && !prk && !/דף/.test(mid)) continue;
