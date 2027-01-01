@@ -669,7 +669,14 @@ async function book(){
         const n = x[2].replace(/^…|…$/g, ''), i = T.findIndex(t => t.includes(n) || n.includes(t.replace(/^…|…$/g, ''))); if (i >= 0) { if (n.length > T[i].replace(/^…|…$/g, '').length) T[i] = x[2]; continue; }
         const p = T.length ? T[T.length - 1].replace(/…$/, '') : ''; let m = Math.min(p.length, n.length); while (m >= 25 && !p.endsWith(n.slice(0, m))) m--; if (m >= 25) T[T.length - 1] = p + x[2].replace(/^…/, '').slice(m); else T.push(x[2]); }
       return (about && !S.values().next().value.s ? '<div class="sm1"><b>על השיעור:</b> ' + esc(about) + '</div>' : '') + [...S.values()].map(o => (o.s ? '<div class="sm1"><b>סיכום:</b> ' + esc(o.s) + '</div>' : '') + '<div class="tx">' + (o.h ? '<p><b>' + esc(o.h) + '</b></p>' : '') + o.t.map(t => '<p>' + esc(t) + '</p>').join('') + '</div>').join(''); };
+    // תשובות בשו"ת על הסימן (shut_siman.py, 1.1.2027): הספר, הסימן והשאלה בלבד; לשון התשובה אינה באתר
+    function shut(T, R){
+      const l = pick(R, T, x => x[0] + '|' + x[1] + '|' + x[2]).map(x => x[0]), G = new Map(); if (!l.length) return; for (const x of l) { if (!G.has(x[0])) G.set(x[0], []); G.get(x[0]).push(x); }
+      $('mfSh').innerHTML = '<details class="sec"><summary>📜 תשובות בשו״ת על הסימן (' + l.length + ')</summary><div class="sm1">השאלה נוסחה בקיצור במחשב. התשובה עצמה אינה באתר: מעיינים בספר, ואין ללמוד מכאן הלכה למעשה.</div>'
+        + [...G].map(([b, xs]) => '<details><summary>' + esc(T.b[b]) + ' (' + xs.length + ')</summary>' + xs.map(x => '<div class="q1"><b>' + esc(x[1] || T.b[b]) + '</b>' + (x[2] ? '<p>' + esc(x[2]) + '</p>' : '') + '</div>').join('') + '</details>').join('') + '</details>';
+    }
     async function more2(R){
+      extra('t').then(T => { if (T && mfR === R) shut(T, R); });
       const Y = await extra('y'); if (mfR !== R) return;
       if (Y) { const D = new Map();                // שיעור אחד = שורה אחת, עם כל המקומות שלו (1.1.2027)
         for (const [x, w, v] of pick(R, Y, x => x)) { if (!D.has(x[0])) D.set(x[0], {d: x[0], us: [], g: 0, x: []}); const o = D.get(x[0]); if (w) o.g = 1; else o.us.push(v); o.x.push(x); }
@@ -714,7 +721,7 @@ async function book(){
       let h = first.length ? '<h4>המפרשים העיקריים</h4>' + first.map((x, i) => item(x, i < (R.w ? 1 : 3))).join('') : '';
       [...G].sort((a, b) => ord.indexOf(a[0]) - ord.indexOf(b[0])).forEach(([g, xs], j) => { h += '<h4>' + esc(first.length && g === 'מפרשים' ? 'עוד מפרשים' : g) + ' (' + xs.length + ')</h4>' + xs.map((x, i) => item(x, !first.length && !j && i < (R.w ? 1 : 3))).join(''); });
       if (all.size) h += '<h4>כתבו על כל ' + kind[1] + ' (' + all.size + ')</h4>' + [...all].map(x => item(x, false)).join('');
-      const cut = h.indexOf('<h4>', 5), sec = '<div id="mfA"></div><div id="mfY"></div><div id="mfO"></div><div id="mfQ"></div><div id="mfL2"></div>';       // אחרי המפרשים העיקריים
+      const cut = h.indexOf('<h4>', 5), sec = '<div id="mfA"></div><div id="mfSh"></div><div id="mfY"></div><div id="mfO"></div><div id="mfQ"></div><div id="mfL2"></div>';       // אחרי המפרשים העיקריים
       $('mfBody').innerHTML = first.length && cut > 0 ? h.slice(0, cut) + sec + h.slice(cut) : h + sec; $('mfBody').scrollTop = 0; more2(R);
       $('mfBody').querySelectorAll('details').forEach(d => { d.ontoggle = () => { if (d.open) fill(d); }; if (d.open) fill(d); });
       $('mf').hidden = false; document.body.classList.add('mfopen'); const hint = $('mfHint'); if (hint) hint.remove();
