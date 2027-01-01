@@ -475,7 +475,7 @@ async function book(){
     const lead = p => { const m = (p[3] || [])[0]; if (!m || m[0] !== 0 || m[2] !== 'b' || m[1] >= p[0].length) return '';
       const t = p[0].slice(0, m[1]), rest = p[0].slice(m[1]), cut = m[1] + rest.length - rest.trimStart().length; p[0] = p[0].slice(cut); if (p.x) p.x = p.x.map(x => [x[0] - cut, x[1], x[2]]).filter(x => x[0] >= 0);
       p[3] = p[3].slice(1).map(x => [Math.max(0, x[0] - cut), Math.max(0, x[1] - cut), x[2]]); return '<div class="st">' + hl(t) + '</div>'; };
-    const mfu = (MF && MF.u[c.id]) || [], mfa = i => { const u = mfu[i]; return u && (MF.e[u] || MF.p[u - 1]) ? ' class="mf' + (u === mfOn ? ' on' : '') + '" data-u="' + u + '"' : ''; };
+    const ALLU = MF && (!MF.c.length || MF.c[0][2] === 'מפרשי רש״י'), mfu = (MF && MF.u[c.id]) || [], mfa = i => { const u = mfu[i]; return u && (ALLU || MF.e[u] || MF.p[u - 1]) ? ' class="mf' + (u === mfOn ? ' on' : '') + '" data-u="' + u + '"' : ''; };
     const body = c.pars.map((q, qi) => { const p = [q[0], q[1], q[2], q[3] ? q[3].map(x => x.slice()) : []]; p.x = xl[qi]; return (p[2] ? '<h3>' + esc(p[2]) + '</h3>' : '') + lead(p) + '<p' + mfa(qi) + '>' + (p[1] ? '<b class="sn">' + esc(p[1]) + '</b> ' : '') + rich(p) + '</p>'; }).join('');
     return '<div class="c' + (hasTarget && c.id === I.target ? ' target' : '') + '" id="c' + c.id + '" data-head="' + esc(c.head) + '">' + (c.sum ? '<div class="sm1"><b>סיכום:</b> ' + esc(c.sum) + '</div>' : '') + body + '</div>';
   }
@@ -577,9 +577,9 @@ async function book(){
 
   // ----- כל המפרשים על היחידה שנלחצה (mefarshim.py): הטקסט נקרא מקובצי הספרים עצמם
   if (MF) {
-    const kind = /^דף/.test((TOC0()[1] || '')) ? ['קטע בגמרא', 'העמוד'] : M.c === 'תנך' ? ['פסוק', 'הפרק'] : M.c === 'משנה' ? ['משנה', 'הפרק'] : /סימן/.test(TOC0()[1] || '') ? ['סעיף', 'הסימן'] : /הלכות/.test(M.t) ? ['הלכה', 'הפרק'] : /הלכה/.test(TOC0()[1] || '') ? ['קטע', 'ההלכה'] : ['קטע', 'הפרק'];
+    const kind = M.t === 'משנה ברורה' ? ['ס״ק', 'הסימן'] : M.t === 'ביאור הלכה' ? ['דיבור', 'הסעיף'] : /^רש["״]י על (בראשית|שמות|ויקרא|במדבר|דברים)$/.test(M.t) ? ['דיבור', 'הפסוק'] : /^דף/.test((TOC0()[1] || '')) ? ['קטע בגמרא', 'העמוד'] : M.c === 'תנך' ? ['פסוק', 'הפרק'] : M.c === 'משנה' ? ['משנה', 'הפרק'] : /סימן/.test(TOC0()[1] || '') ? ['סעיף', 'הסימן'] : /הלכות/.test(M.t) ? ['הלכה', 'הפרק'] : /הלכה/.test(TOC0()[1] || '') ? ['קטע', 'ההלכה'] : ['קטע', 'הפרק'];
     function TOC0(){ return (M.toc || []).find(x => x[1]) || []; }
-    $('src').insertAdjacentHTML('afterend', '<div id="mfHint">👆 <b>לחצו על ' + kind[0] + '</b> ותקבלו את כל המפרשים עליו.</div>');
+    $('src').insertAdjacentHTML('afterend', '<div id="mfHint">👆 <b>לחצו על ' + kind[0] + '</b> ותקבלו את ' + (!MF.c.length ? 'כל מי שמזכיר אותו' : /^רש/.test(M.t) ? 'מפרשי רש״י עליו, וכל מי שדן בו' : 'כל המפרשים עליו') + '.</div>');
     const MAIN = ['רש"י', 'רשב"ם', 'תוספות', 'תרגום אונקלוס', 'רמב"ן', 'אבן עזרא', 'ספורנו', 'אור החיים', 'כלי יקר', 'רד"ק', 'מצודת דוד', 'מצודת ציון', 'מלבי"ם', 'ברטנורא', 'רמב"ם', 'תוספות יום טוב', 'כסף משנה', 'מגיד משנה', 'השגות הראב"ד',
       'משנה ברורה', 'ביאור הלכה', 'מגן אברהם', 'טורי זהב', 'שפתי כהן', 'מאירת עיניים', 'בית שמואל', 'חלקת מחוקק', 'בית יוסף', 'ב"ח', 'קרבן העדה', 'פני משה'];
     const nq = t => t.replace(/[״“”]/g, '"'), main = c => { const i = MAIN.indexOf(nq(MF.c[c][1])); return i < 0 ? 99 : i; };
@@ -689,7 +689,7 @@ async function book(){
         b.insertAdjacentHTML('beforebegin', H); if (l.length) { b.disabled = false; b.textContent = 'עוד ' + l.length + ' ▾'; } else b.remove(); }; const add = (v, w, u) => { for (let i = 0; i < v.length; i += 4) { const k = v[i] + '|' + v[i + 1] + '|' + v[i + 2]; if (R.w && sq.has(k)) continue; sq.add(k); const c = X.c[v[i]][2], m = [...v.slice(i, i + 4), w, u]; if (!C.has(c)) C.set(c, []); const o = bk.get(v[i]); if (o) o.more.push(m); else { n++; m.more = []; bk.set(v[i], m); C.get(c).push(m); } } };
       const gr = () => { for (let v = R.a; v <= R.b; v++) { const g = X.p[v - 1]; if (g && !sg.has(g)) { sg.add(g); add(X.g[g] || [], 1, v); } } }; if (R.w) gr(); for (let v = R.a; v <= R.b; v++) add(X.e[v] || [], 0, v); if (!R.w) gr(); if (!n) return;
       const cs = [...C].sort((a, b) => (CAT.indexOf(a[0]) + 1 || 99) - (CAT.indexOf(b[0]) + 1 || 99));
-      $('mfQ').innerHTML = '<details class="sec" open><summary>🔎 ספרים שמזכירים את ' + (R.w === 2 ? 'הדף' : R.w ? kind[1] : {'פסוק': 'הפסוק', 'משנה': 'המשנה'}[kind[0]] || 'המקום') + ' (' + n + ')</summary>' + cs.map(([c, l]) => '<details data-c="' + esc(c) + '"><summary>' + esc(c) + ' (' + l.length + ')</summary><div class="its"></div></details>').join('') + '</details>';
+      $('mfQ').innerHTML = '<details class="sec" open><summary>🔎 ספרים שמזכירים את ' + (R.w === 2 ? 'הדף' : R.w ? kind[1] : {'פסוק': 'הפסוק', 'משנה': 'המשנה', 'סעיף': 'הסעיף', 'ס״ק': 'הס״ק', 'דיבור': 'הדיבור'}[kind[0]] || 'המקום') + ' (' + n + ')</summary>' + cs.map(([c, l]) => '<details data-c="' + esc(c) + '"><summary>' + esc(c) + ' (' + l.length + ')</summary><div class="its"></div></details>').join('') + '</details>';
       $('mfQ').querySelectorAll('details[data-c]').forEach(d => { const l = C.get(d.dataset.c), box = d.querySelector('.its'); let at = 0;
         const next = async () => { const part = l.slice(at, at + 8); at += part.length; const old = d.querySelector(':scope > .mo'); if (old) old.remove(); const w = document.createElement('div'); w.innerHTML = '<p>טוען…</p>'; box.append(w);
           const h = await Promise.all(part.map(m => one(m)));
@@ -703,11 +703,11 @@ async function book(){
       if (!R.w) { const gr = MF.p[u - 1] ? MF.g[MF.p[u - 1] - 1] : null; own = by(MF.e[u]); all = by(gr && gr[1]); }
       else { own = new Map(); all = new Map(); const sg = new Set(), put = (m, src, v) => { for (const [c, es] of by(src)) { if (!m.has(c)) m.set(c, []); const l = m.get(c); for (const x of es) if (!l.some(y => y[1] === x[1] && y[2] === x[2])) l.push([...x, v]); } };
         for (let v = R.a; v <= R.b; v++) { put(own, MF.e[v], v); const g = MF.p[v - 1]; if (g && !sg.has(g)) { sg.add(g); put(all, MF.g[g - 1][1], 0); } } }
-      const opts = [[0, {'פסוק': 'הפסוק', 'משנה': 'המשנה', 'סעיף': 'הסעיף', 'הלכה': 'ההלכה'}[kind[0]] || 'הקטע'], ...(gl(u, 1) ? [[1, 'כל ' + kind[1]]] : []), ...(DAF && gl(u, 1) ? [[2, 'כל הדף']] : [])];
+      const opts = [[0, {'פסוק': 'הפסוק', 'משנה': 'המשנה', 'סעיף': 'הסעיף', 'הלכה': 'ההלכה', 'ס״ק': 'הס״ק', 'דיבור': 'הדיבור'}[kind[0]] || 'הקטע'], ...(gl(u, 1) ? [[1, 'כל ' + kind[1]]] : []), ...(DAF && gl(u, 1) ? [[2, 'כל הדף']] : [])];
       $('mfW').innerHTML = opts.length > 1 ? opts.map(([k, t]) => '<button data-w="' + k + '" aria-pressed="' + (k === R.w) + '">' + t + '</button>').join('') : '';
       document.querySelectorAll('p.mf.on').forEach(x => x.classList.remove('on')); const ps = document.querySelectorAll('p.mf[data-u="' + u + '"]'); ps.forEach(x => x.classList.add('on'));
       $('mfT').textContent = M.t + ' ' + (R.w ? (R.w === 2 ? 'דף ' : '') + gl(u, R.w) : MF.n[u - 1]);
-      $('mfS').textContent = (own.size ? own.size === 1 ? 'מפרש אחד' : own.size + ' מפרשים' : R.w ? 'אין מפרשים מסומנים' : 'אין מפרש שמסומן בדיוק כאן') + (all.size ? ' · ועוד ' + all.size + ' על כל ' + kind[1] : '');
+      $('mfS').textContent = !MF.c.length ? 'מי מזכיר את דברי ' + M.t : (own.size ? own.size === 1 ? 'מפרש אחד' : own.size + ' מפרשים' : R.w ? 'אין מפרשים מסומנים' : 'אין מפרש שמסומן בדיוק כאן') + (all.size ? ' · ועוד ' + all.size + ' על כל ' + kind[1] : '');
       const L = [...own], first = L.filter(x => main(x[0]) < 99).sort((a, b) => main(a[0]) - main(b[0])), G = new Map();
       for (const x of L) if (main(x[0]) === 99) { const g = MF.c[x[0]][2]; if (!G.has(g)) G.set(g, []); G.get(g).push(x); }
       const ord = ['תרגומים', 'ראשונים', 'נושאי כלים', 'אחרונים', 'מפרשים', 'פירושים מאוחרים'];
@@ -722,8 +722,9 @@ async function book(){
       try { history.replaceState(null, '', link(+(ps[0] ? ps[0].closest('.c').id.slice(1) : I.target)) + '&u=' + u + (R.w ? '&w=' + R.w : '')); } catch (_) {}
     }
     const close = () => { $('mf').hidden = true; document.body.classList.remove('mfopen'); document.querySelectorAll('p.mf.on').forEach(x => x.classList.remove('on')); mfOn = 0; try { history.replaceState(null, '', location.href.replace(/&u=\d+(&w=\d)?/, '')); } catch (_) {} };
+    const ALLU = !MF.c.length || MF.c[0][2] === 'מפרשי רש״י';
     async function step(d){
-      let u = mfR && mfR.w ? (d > 0 ? mfR.b + 1 : range(Math.max(1, mfR.a - 1), mfR.w).a) : mfOn + d; const w = mfW; if (w && d < 0 && mfR.a === 1) return; while (u > 0 && u <= MF.n.length && !MF.e[u] && !MF.p[u - 1]) u += d;
+      let u = mfR && mfR.w ? (d > 0 ? mfR.b + 1 : range(Math.max(1, mfR.a - 1), mfR.w).a) : mfOn + d; const w = mfW; if (w && d < 0 && mfR.a === 1) return; while (!ALLU && u > 0 && u <= MF.n.length && !MF.e[u] && !MF.p[u - 1]) u += d;
       if (u < 1 || u > MF.n.length) return;
       for (let i = 0; i < (w ? 12 : 1) && !document.querySelector('p.mf[data-u="' + u + '"]'); i++) await more(d);
       if (document.querySelector('p.mf[data-u="' + u + '"]')) show(u, true, w);
