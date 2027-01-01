@@ -662,16 +662,16 @@ async function book(){
         for (const v of l) { const z = r[r.length - 1]; if (z && z[1] === v - 1) z[1] = v; else r.push([v, v]); }
         return (k ? k + ', ' : '') + (cut ? (l.length > 1 ? P[w] : w) + ' ' : '') + r.map(([a, b]) => a === b ? nm(a) : nm(a) + '–' + nm(b)).join(', '); }).join('; '); };
     // הקטעים של שיעור אחד לפי סדר השיעור: סיכום, כותרת, והקטעים החופפים מאוחדים לקטע אחד
-    const parts = xs => { const S = new Map(); for (const x of [...xs].sort((a, b) => (a[4] || 0) - (b[4] || 0) || (a[5] || 0) - (b[5] || 0))) { const k = x[4] != null ? x[4] : x[1]; if (!S.has(k)) S.set(k, {h: x[1], s: x[3], t: []}); const T = S.get(k).t;
+    const parts = (xs, about) => { const S = new Map(); for (const x of [...xs].sort((a, b) => (a[4] || 0) - (b[4] || 0) || (a[5] || 0) - (b[5] || 0))) { const k = x[4] != null ? x[4] : x[1]; if (!S.has(k)) S.set(k, {h: x[1], s: x[3], t: []}); const T = S.get(k).t;
         const n = x[2].replace(/^…|…$/g, ''), i = T.findIndex(t => t.includes(n) || n.includes(t.replace(/^…|…$/g, ''))); if (i >= 0) { if (n.length > T[i].replace(/^…|…$/g, '').length) T[i] = x[2]; continue; }
         const p = T.length ? T[T.length - 1].replace(/…$/, '') : ''; let m = Math.min(p.length, n.length); while (m >= 25 && !p.endsWith(n.slice(0, m))) m--; if (m >= 25) T[T.length - 1] = p + x[2].replace(/^…/, '').slice(m); else T.push(x[2]); }
-      return [...S.values()].map(o => (o.s ? '<div class="sm1"><b>סיכום:</b> ' + esc(o.s) + '</div>' : '') + '<div class="tx">' + (o.h ? '<p><b>' + esc(o.h) + '</b></p>' : '') + o.t.map(t => '<p>' + esc(t) + '</p>').join('') + '</div>').join(''); };
+      return (about && !S.values().next().value.s ? '<div class="sm1"><b>על השיעור:</b> ' + esc(about) + '</div>' : '') + [...S.values()].map(o => (o.s ? '<div class="sm1"><b>סיכום:</b> ' + esc(o.s) + '</div>' : '') + '<div class="tx">' + (o.h ? '<p><b>' + esc(o.h) + '</b></p>' : '') + o.t.map(t => '<p>' + esc(t) + '</p>').join('') + '</div>').join(''); };
     async function more2(R){
       const Y = await extra('y'); if (mfR !== R) return;
       if (Y) { const D = new Map();                // שיעור אחד = שורה אחת, עם כל המקומות שלו (1.1.2027)
         for (const [x, w, v] of pick(R, Y, x => x)) { if (!D.has(x[0])) D.set(x[0], {d: x[0], us: [], g: 0, x: []}); const o = D.get(x[0]); if (w) o.g = 1; else o.us.push(v); o.x.push(x); }
         const l = [...D.values()], a = l.filter(o => o.us.length), g = l.filter(o => !o.us.length); if (R.w) a.sort((p, q) => p.us[0] - q.us[0]);
-        const it = o => '<details><summary>' + esc(Y.d[o.d][0]) + (R.w && o.us.length ? ' <small>(' + esc(places(R, o.us)) + (o.g ? ', ועל כל ' + kind[1] : '') + ')</small>' : '') + '</summary>' + parts(o.x) + '<div class="ln"><a target="_blank" rel="noopener" href="' + esc(Y.d[o.d][1]) + '">לשיעור המלא ↗</a></div></details>';
+        const it = o => '<details><summary>' + esc(Y.d[o.d][0]) + (R.w && o.us.length ? ' <small>(' + esc(places(R, o.us)) + (o.g ? ', ועל כל ' + kind[1] : '') + ')</small>' : '') + '</summary>' + parts(o.x, Y.d[o.d][2]) + '<div class="ln"><a target="_blank" rel="noopener" href="' + esc(Y.d[o.d][1]) + '">לשיעור המלא ↗</a></div></details>';
         if (l.length) $('mfY').innerHTML = '<details class="sec"><summary>📖 בשיעורי הרב יהודה טאוב (' + l.length + ')</summary>' + a.map(it).join('') + (g.length ? '<h4>על כל ' + kind[1] + '</h4>' + g.map(it).join('') : '') + '</details>'; }
       const A = await extra('a'); if (mfR !== R) return;
       if (A) atar(A, R);
